@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: studio-org-ci-${{ github.ref }}-${{ github.event_name }}
+  group: noesis-atelier-ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions: {}
@@ -42,6 +42,5 @@ jobs:
       contents: read
     uses: $/.github/workflows/_tier0-security-gate.yml
     with:
-      gitleaks-version: "8.30.1"
       zizmor-version: "1.33.1"
       trivy-version: "v0.76.2"

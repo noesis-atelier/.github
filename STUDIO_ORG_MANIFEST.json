@@ -1,7 +1,7 @@
 {
   "schema_version": "studio.org-manifest.v1",
   "generated_date": "2026-11-29",
-  "org_slug_placeholder": "<new-org>",
+  "org_slug": "noesis-atelier",
   "staging_repo_name": "studio-org-dot-github",
   "target_repo_name": ".github",
   "architecture_model": {
@@ -14,7 +14,11 @@
       "protect_main_ruleset": true,
       "contents_policy": "Zero secrets, zero local machine home paths, zero private account IDs, reusable 40-char SHA-pinned workflows, MADR 4.0 governance, SPDX-OSI overlays, and LLM-native scaffold generator.",
       "repositories": [
-        "<new-org>/.github"
+        "noesis-atelier/.github",
+        "noesis-atelier/compounding-research",
+        "noesis-atelier/week9-pixel-studio",
+        "noesis-atelier/week10-sound-studio",
+        "noesis-atelier/week11-sound-lab"
       ]
     },
     "tier_2_private_domain_vault": {
@@ -33,6 +37,15 @@
         "touchdesigner-creative-av",
         "compounding-research",
         "personal-utilities"
+      ],
+      "repositories": [
+        "noesis-atelier/td-studio",
+        "noesis-atelier/ai-systems-lab",
+        "noesis-atelier/systems-design-lab",
+        "noesis-atelier/librarium",
+        "noesis-atelier/librarium-course",
+        "noesis-atelier/phoyo",
+        "noesis-atelier/nas-ops"
       ]
     }
   },

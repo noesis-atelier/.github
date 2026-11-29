@@ -315,7 +315,7 @@ def scaffold_project(
     name: str,
     overlay_id: str,
     output_dir: Path,
-    org_slug: str = "<new-org>",
+    org_slug: str = "noesis-atelier",
     overwrite: bool = False,
     git_init: bool = False,
 ) -> Path:
@@ -468,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
         help="SPDX-OSI domain overlay for the scaffolded repository",
     )
     parser.add_argument("--output", type=Path, help="Output directory for scaffolded repository")
-    parser.add_argument("--org-slug", default="<new-org>", help="Target GitHub organization slug")
+    parser.add_argument("--org-slug", default="noesis-atelier", help="Target GitHub organization slug")
     parser.add_argument("--overwrite", action="store_true", help="Replace non-empty output directory")
     parser.add_argument("--git-init", action="store_true", help="Initialize git repository on main")
     parser.add_argument(

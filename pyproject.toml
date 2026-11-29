@@ -1,7 +1,7 @@
 [project]
 name = "studio-org-dot-github"
 version = "0.1.0"
-description = "Two-Tier Hybrid <new-org>/.github control plane, SPDX-OSI starred domain overlays, and LLM-native Tier-0 project scaffold."
+description = "Two-Tier Hybrid noesis-atelier/.github control plane, SPDX-OSI starred domain overlays, and LLM-native Tier-0 project scaffold."
 readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "MIT" }

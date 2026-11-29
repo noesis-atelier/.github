@@ -1,12 +1,12 @@
-# Studio Org Control Plane (`<new-org>/.github` Staging)
+# Studio Org Control Plane (`noesis-atelier/.github`)
 
-Canonical AAIF agent SSOT for `studio-org-dot-github` across all 8 supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `oh-my-pi` [`omp`], `pi`).
+Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`) across all 8 supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `oh-my-pi` [`omp`], `pi`).
 
 ## 1. Single Rule: LLM-Native Seamless Advanced Workflow Foundation
 
 - **SOTA Upstream Convergence First:** Build strictly on pinned OSI-approved upstreams (`STUDIO_ORG_MANIFEST.json`, `STARRED_DOMAIN_OVERLAYS.json`, `UPSTREAM.md`, `upstream-map.toml`, `mise.toml`, `justfile`, `.pre-commit-config.yaml`).
 - **Two-Tier Hybrid Boundary (ADR-0001):**
-  - **Tier 1 (`PUBLIC`, Unlimited Free CI):** `<new-org>/.github` and open-core harnesses — zero secrets, zero local home paths, zero private account IDs, 40-char SHA-pinned GitHub Actions (`permissions: {}`, `step-security/harden-runner`, `zizmor --strict-collection --offline`, `gitleaks`).
+  - **Tier 1 (`PUBLIC`, Unlimited Free CI):** `noesis-atelier/.github`, `noesis-atelier/compounding-research`, and public GitHub Pages studios — zero secrets, zero local home paths, zero private account IDs, 40-char SHA-pinned GitHub Actions (`permissions: {}`, `step-security/harden-runner`, `zizmor --strict-collection --offline`, MIT `gitleaks`).
   - **Tier 2 (`PRIVATE`, `0` Private Actions Burn):** Domain repositories (`illustration-learning`, `touchdesigner-creative-av`, `compounding-research`, `personal-utilities`) gated locally via `just check` and `prek run --all-files`.
 - **SPDX OSI Firewall:** Only OSI-approved licenses (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `BSD-2-Clause`, `ISC`, `MPL-2.0`, `NCSA`, `GPL-3.0`, `AGPL-3.0`, `LGPL-2.1`, `LGPL-3.0`) enter domain overlays; `BSL*`, `BUSL*`, `ELv2`, `NOASSERTION`, `NONE`, `CC0-1.0`, `CC-BY-SA-4.0`, and non-commercial weights are rejected.
 - **Agent & MCP Hygiene:**

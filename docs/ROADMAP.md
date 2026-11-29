@@ -25,16 +25,16 @@
 
 ---
 
-## Wave C — New Two-Tier Studio/Research Org & Clean-Adapt Onboarding (Next Operator Milestone)
+## Wave C — `noesis-atelier` Org Onboarding (In Execution)
 
-1. **Create Free Two-Tier GitHub Org** (`https://github.com/organizations/plan`, recommended slug `noesis-atelier` or `sota-atelier`).
-2. **Push Public Open-Core Tier (Unlimited CI & Rulesets):**
-   - `studio-org-dot-github` -> `<new-org>/.github`
-   - `compounding-research-v2` (`7ee9571`) -> `<new-org>/compounding-research`
+1. **GitHub Org Live:** `noesis-atelier` (`Plan: free`).
+2. **Public Open-Core Tier (Unlimited CI & Rulesets):**
+   - `studio-org-dot-github` -> `noesis-atelier/.github`
+   - `compounding-research-v2` (`7ee9571`) -> `noesis-atelier/compounding-research`
    - `week9-pixel-studio`, `week10-sound-studio`, `week11-sound-lab` (Public so Free GitHub Pages & rulesets stay active; Clean-Adapt 5-step gate applied first)
-3. **Push Private Studio & Lab Tier (`prek` + `just check` pre-push gates):**
-   - `td-studio` (`feat/tier0-sota-foundation` @ `6085361`, `387/387` offline tests, `22/22` locked skills) -> `<new-org>/td-studio`
-   - Clean-Adapt 5-step refactor + onboarding for `ai-systems-lab`, `systems-design-lab`, `librarium`, `librarium-course`, `phoyo`, and `nas-ops` (triaging the `11` stale PRs).
+3. **Private Studio & Lab Tier (`prek` + `just check` pre-push gates, Actions disabled):**
+   - `td-studio` (`feat/tier0-sota-foundation` @ `6085361`, `387/387` offline tests, `22/22` locked skills) -> `noesis-atelier/td-studio`
+   - Clean-Adapt 5-step refactor + onboarding for `ai-systems-lab`, `systems-design-lab`, `librarium`, `librarium-course`, `phoyo`, and `nas-ops`.
    - Keep `~/Personal/studio` air-gapped local-only (`chmod 700`) and `~/Documents/tier0-quant` as frozen local continuity.
 
 ---

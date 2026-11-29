@@ -1,4 +1,4 @@
-# Upstream Source-of-Truth Register (`studio-org-dot-github`)
+# Upstream Source-of-Truth Register (`noesis-atelier/.github`)
 
 | Component | Pin / Commit | License | Source URL | Date Verified | Role | Origin |
 |---|---|---|---|---|---|---|

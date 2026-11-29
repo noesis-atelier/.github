@@ -1,6 +1,6 @@
-# studio-org-dot-github
+# noesis-atelier/.github
 
-Two-Tier Hybrid (`ADR-0001`) control plane, SPDX-OSI starred domain overlays, reusable SHA-pinned GitHub Actions workflows, and single-command LLM-native Tier-0 project scaffold generator (ready to push to `<new-org>/.github`).
+Two-Tier Hybrid (`ADR-0001`) control plane, SPDX-OSI starred domain overlays, reusable SHA-pinned GitHub Actions workflows, and single-command LLM-native Tier-0 project scaffold generator for `noesis-atelier`.
 
 ## Structure
 

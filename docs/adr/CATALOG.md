@@ -1,6 +1,6 @@
-# Architecture Decision Record Catalog (`studio-org-dot-github`)
+# Architecture Decision Record Catalog (`noesis-atelier/.github`)
 
-Living MADR 4.0 Architecture Decision Record catalog for `<new-org>/.github` (Two-Tier Hybrid Public-CI & Private-Vault Org Boundary).
+Living MADR 4.0 Architecture Decision Record catalog for `noesis-atelier/.github` (Two-Tier Hybrid Public-CI & Private-Vault Org Boundary).
 
 <!-- BEGIN:ADR_CATALOG -->
 | ADR | Title | Status | Date | Primary Modules / Anchors |

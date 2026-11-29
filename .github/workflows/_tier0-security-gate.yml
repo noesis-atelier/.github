@@ -4,11 +4,6 @@ name: _tier0-security-gate
 on:
   workflow_call:
     inputs:
-      gitleaks-version:
-        description: "Pinned gitleaks version"
-        required: false
-        type: string
-        default: "8.30.1"
       zizmor-version:
         description: "Pinned zizmor version"
         required: false
@@ -41,14 +36,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITLEAKS_CONFIG: .gitleaks.toml
-          GITLEAKS_ENABLE_COMMENTS: "false"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
-          GITLEAKS_VERSION: ${{ inputs.gitleaks-version }}
+      - name: Run MIT Gitleaks secret & path-leak scan (SHA-256 pinned v8.30.1)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          chmod +x /tmp/gitleaks
+          /tmp/gitleaks git --redact --no-banner --config .gitleaks.toml .
+          /tmp/gitleaks dir --redact --no-banner --config .gitleaks.toml .
 
   zizmor-audit:
     name: GitHub Actions Audit (zizmor)
