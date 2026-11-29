@@ -17,25 +17,23 @@
 
 ## Wave B — Research-to-Trading Conviction & Lossless Auto-Leverage (In Final Verification)
 
-- **`seathatflowsinourveins/noesis` PR `#104` (`ADR-0035`):**
+- **`seathatflowsinourveins/noesis` PR `#104` (`ADR-0035`) — MERGED (`91f4fbe`):**
   - Typed `tier0.conviction-universe-rank.v1` contract (`src/tier0_sota/conviction.py`) enforcing PIT (`sec_accepted_ns <= as_of_ns`, `<= 2026-10-15`), blending research conviction with live scanner scores (`tv_watchlist_sync_payload.json`), and routing Two-Stage Lossless Auto-Leverage (Stage 1 `2x`/`3x` ETF proxies + Stage 2 vol-targeted margin with crash/regime de-levering `<= 1.0x`, capped strictly inside `risk.py` `$500` budget and fail-closed Gate-1 L1 markout).
   - Immutable `src/tier0_sota/risk.py` SHA-256 preserved (`ad8071dcd4196c4c529c02107114ebfdda6692bc9d7c220031f1b19ea3e4d847`), `live_execution_enabled == False`.
-- **`compounding-research` (`sota-research-convergence` upgrade @ `7ee9571`):**
-  - Upgraded to Tier-0 v2 any-topic 7-plane engine (`bash scripts/check.sh` `13/13`, `414/414` tests, `0` banned `.claude/rules/`, zero `tier0-quant` refs) with PIT-strict `scripts/export_conviction_rank.py` emitting `tier0.conviction-universe-rank.v1`.
+- **`noesis-atelier/compounding-research` (`b6cd4d6` — GREEN CI):**
+  - Upgraded to Tier-0 v2 any-topic 7-plane engine (`bash scripts/check.sh` `13/13`, `414/414` tests, `0` banned `.claude/rules/`, zero `tier0-quant` refs, CI run `46319143361` `completed/success`) with PIT-strict `scripts/export_conviction_rank.py` emitting `tier0.conviction-universe-rank.v1`.
 
 ---
 
-## Wave C — `noesis-atelier` Org Onboarding (In Execution)
+## Wave C — `noesis-atelier` Org Onboarding & Legacy Archival (Completed)
 
-1. **GitHub Org Live:** `noesis-atelier` (`Plan: free`).
-2. **Public Open-Core Tier (Unlimited CI & Rulesets):**
-   - `studio-org-dot-github` -> `noesis-atelier/.github`
-   - `compounding-research-v2` (`7ee9571`) -> `noesis-atelier/compounding-research`
-   - `week9-pixel-studio`, `week10-sound-studio`, `week11-sound-lab` (Public so Free GitHub Pages & rulesets stay active; Clean-Adapt 5-step gate applied first)
-3. **Private Studio & Lab Tier (`prek` + `just check` pre-push gates, Actions disabled):**
-   - `td-studio` (`feat/tier0-sota-foundation` @ `6085361`, `387/387` offline tests, `22/22` locked skills) -> `noesis-atelier/td-studio`
-   - Clean-Adapt 5-step refactor + onboarding for `ai-systems-lab`, `systems-design-lab`, `librarium`, `librarium-course`, `phoyo`, and `nas-ops`.
-   - Keep `~/Personal/studio` air-gapped local-only (`chmod 700`) and `~/Documents/tier0-quant` as frozen local continuity.
+1. **Tier-1 Public Open-Core (All 5 Green CI & Rulesets Active):**
+   - `noesis-atelier/.github` (`6232ae6`), `compounding-research` (`b6cd4d6`), `week9-pixel-studio` (`32cd7c4`), `week10-sound-studio` (`5038266`), `week11-sound-lab` (`8b1b5d8`).
+2. **Tier-2 Private Vault (`actions/permissions.enabled=false`, Local `prek` + `just check`):**
+   - `td-studio` (`093e49f` synced from `128c608`), `librarium` (`e8d6b0a`), `librarium-course` (`680e20b`), `nas-ops` (`c4cd4e5`), `phoyo` (`0ac578a`).
+3. **Air-Gapped Local-Only & Legacy Firewall:**
+   - `Personal/studio`, `ai-systems-lab` (`d86c783`), and `systems-design-lab` (`41d6813`) stay local-only (`chmod 700`, `0` remotes, `.git/hooks/pre-push` enforced).
+   - Superseded `seathatflowsinourveins/{week9-pixel-studio,week10-sound-studio,week11-sound-lab,librarium,librarium-course,nas-ops,phoyo}` archived with Actions disabled (and legacy PR branches backed up under `legacy/pr-2-*` on `noesis-atelier`).
 
 ---
 

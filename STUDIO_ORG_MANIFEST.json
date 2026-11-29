@@ -40,12 +40,15 @@
       ],
       "repositories": [
         "noesis-atelier/td-studio",
-        "noesis-atelier/ai-systems-lab",
-        "noesis-atelier/systems-design-lab",
         "noesis-atelier/librarium",
         "noesis-atelier/librarium-course",
         "noesis-atelier/phoyo",
         "noesis-atelier/nas-ops"
+      ],
+      "air_gapped_local_only_repositories": [
+        "Personal/studio",
+        "private-research/ai-systems-lab",
+        "private-research/systems-design-lab"
       ]
     }
   },
