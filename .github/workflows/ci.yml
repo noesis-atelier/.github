@@ -1,0 +1,47 @@
+# Studio Org Control Plane CI (calls reusable Tier-0 SHA-pinned gates).
+name: Studio Org Control-Plane CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: studio-org-ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  python-gate:
+    name: Tier-0 Python & Scaffold Gate
+    permissions:
+      contents: read
+    uses: $/.github/workflows/_tier0-python-gate.yml
+    with:
+      python-version: "3.13"
+      uv-version: "0.13.10"
+      run-uv-sync: false
+
+  creative-governance-gate:
+    name: Tier-0 AAIF & Manifest Governance Gate
+    permissions:
+      contents: read
+    uses: $/.github/workflows/_tier0-web-creative-gate.yml
+    with:
+      python-version: "3.13"
+      uv-version: "0.13.10"
+
+  security-gate:
+    name: Tier-0 Security & Supply-Chain Gate
+    permissions:
+      contents: read
+    uses: $/.github/workflows/_tier0-security-gate.yml
+    with:
+      gitleaks-version: "8.30.1"
+      zizmor-version: "1.33.1"
+      trivy-version: "v0.76.2"

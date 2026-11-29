@@ -1,0 +1,91 @@
+# Tier-0 SOTA Reusable Web & Creative-AV Gate (TouchDesigner / Illustration / Docs).
+name: _tier0-web-creative-gate
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: "Python version for validation scripts"
+        required: false
+        type: string
+        default: "3.13"
+      uv-version:
+        description: "Pinned uv CLI version"
+        required: false
+        type: string
+        default: "0.13.10"
+
+permissions: {}
+
+jobs:
+  creative-and-governance-gate:
+    name: Creative-AV, Manifest & AAIF Hygiene Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ inputs.uv-version }}
+          enable-cache: false
+
+      - name: Verify AAIF AGENTS.md, banned hooks, JSON/TOML syntax & ADR catalog
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          root = pathlib.Path(".")
+          agents = root / "AGENTS.md"
+          assert agents.is_file(), "Missing AGENTS.md"
+          size = agents.stat().st_size
+          assert size <= 20000, f"AGENTS.md exceeds 20,000B guard: {size}"
+
+          claude = root / "CLAUDE.md"
+          assert claude.is_file(), "Missing CLAUDE.md"
+          assert claude.read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"), "CLAUDE.md must start with @AGENTS.md"
+
+          banned = [
+              ".codex/hooks.json",
+              ".claude/CLAUDE.md",
+              ".claude/rules",
+              ".omp/mcp.json",
+          ]
+          for rel in banned:
+              assert not (root / rel).exists(), f"Banned repo artifact exists: {rel}"
+          for p in (root / ".omp").glob("hooks*") if (root / ".omp").exists() else []:
+              raise AssertionError(f"Banned .omp hook artifact exists: {p}")
+
+          for jp in root.rglob("*.json"):
+              if any(part in {".git", ".venv", "node_modules"} for part in jp.parts):
+                  continue
+              json.loads(jp.read_text(encoding="utf-8"))
+
+          for tp in root.rglob("*.toml"):
+              if any(part in {".git", ".venv", "node_modules"} for part in tp.parts):
+                  continue
+              tomllib.loads(tp.read_text(encoding="utf-8"))
+
+          catalog = root / "docs" / "adr" / "CATALOG.md"
+          assert catalog.is_file(), "Missing docs/adr/CATALOG.md"
+          print(f"PASS: AAIF AGENTS.md ({size}B), CLAUDE.md pointer, 0 banned hooks, JSON/TOML & ADR catalog valid.")
+          PY

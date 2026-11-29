@@ -1,0 +1,180 @@
+"""Automated unittest suite validating SPDX overlays, STUDIO_ORG_MANIFEST, workflows & 4-overlay scaffold."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import scaffold_tier0_repo as scaffold  # noqa: E402
+
+SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
+OVERLAY_IDS = [
+    "illustration-learning",
+    "touchdesigner-creative-av",
+    "compounding-research",
+    "personal-utilities",
+]
+
+
+def _resolve_tool(name: str) -> str | None:
+    """Resolve real binary, bypassing interactive mise shims in untrusted temp dirs."""
+    mise_installs = pathlib.Path.home() / ".local" / "share" / "mise" / "installs"
+    if mise_installs.is_dir():
+        candidates = sorted(mise_installs.glob(f"**/{name}"), reverse=True)
+        for cand in candidates:
+            if cand.is_file() and cand.stat().st_mode & 0o111:
+                return str(cand)
+    return shutil.which(name)
+
+
+class TestStudioOrgControlPlane(unittest.TestCase):
+    def test_starred_overlays_spdx_firewall(self) -> None:
+        overlays = scaffold.load_json(ROOT / "STARRED_DOMAIN_OVERLAYS.json")
+        summary = overlays["audit_summary"]
+        self.assertEqual(summary["total_starred"], 644)
+        self.assertGreater(summary["osi_verified_count"], 500)
+        self.assertEqual(summary["osi_verified_count"] + summary["rejected_count"], 644)
+        self.assertEqual(set(overlays["overlays"].keys()), set(OVERLAY_IDS))
+
+        rejected_names = {r["repo"] for r in overlays["rejected_repos"]}
+        self.assertIn("PriorLabs/TabPFN", rejected_names)
+        self.assertIn("catchorg/Catch2", rejected_names)
+        self.assertIn("Z3Prover/z3", rejected_names)
+
+        for oid in OVERLAY_IDS:
+            ov = overlays["overlays"][oid]
+            self.assertGreater(ov["winner_count"], 10, f"Too few winners in {oid}")
+            for w in ov["winners"]:
+                self.assertIn(w["spdx"], scaffold.OSI_ALLOWLIST)
+                self.assertNotIn(w["repo"], rejected_names)
+                self.assertNotIn("BSL", w["spdx"])
+                self.assertNotIn("ELv2", w["spdx"])
+                self.assertNotEqual(w["spdx"], "NOASSERTION")
+
+    def test_studio_org_manifest_two_tier_hybrid(self) -> None:
+        manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
+        self.assertEqual(manifest["architecture_model"]["adr"], "ADR-0001")
+        self.assertEqual(manifest["architecture_model"]["tier_1_public_open_core"]["visibility"], "PUBLIC")
+        self.assertEqual(
+            manifest["architecture_model"]["tier_2_private_domain_vault"]["visibility"],
+            "PRIVATE",
+        )
+        self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.281")
+        self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
+        self.assertEqual(manifest["tier0_foundation_rule"]["mcp_parity"]["parity_count"], "6/6")
+        scaffold.validate_manifest_and_repo(ROOT)
+
+    def test_workflows_sha_pinned_and_hardened(self) -> None:
+        wf_dir = ROOT / ".github" / "workflows"
+        expected = {
+            "_tier0-python-gate.yml",
+            "_tier0-web-creative-gate.yml",
+            "_tier0-security-gate.yml",
+            "ci.yml",
+        }
+        self.assertEqual({p.name for p in wf_dir.glob("*.yml")}, expected)
+        for wf in sorted(wf_dir.glob("*.yml")):
+            text = wf.read_text(encoding="utf-8")
+            self.assertIn("permissions: {}", text, f"Missing top-level permissions: {{}} in {wf.name}")
+            if wf.name.startswith("_tier0-"):
+                self.assertIn("workflow_call:", text)
+                self.assertIn("step-security/harden-runner@", text)
+            for match in re.finditer(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", text, re.MULTILINE):
+                ref = match.group(1)
+                if ref.startswith("$/"):
+                    continue
+                self.assertIn("@", ref, f"Unpinned action in {wf.name}: {ref}")
+                sha = ref.split("@", 1)[1]
+                self.assertRegex(sha, SHA40_RE, f"Non-40-char SHA in {wf.name}: {ref}")
+
+    def test_scaffold_generation_all_four_overlays(self) -> None:
+        ruff_bin = _resolve_tool("ruff")
+        ast_bin = _resolve_tool("ast-grep")
+        gitleaks_bin = _resolve_tool("gitleaks")
+        zizmor_bin = _resolve_tool("zizmor")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            for oid in OVERLAY_IDS:
+                target = tmp_path / f"proj-{oid}"
+                out = scaffold.scaffold_project(
+                    name=f"demo-{oid}",
+                    overlay_id=oid,
+                    output_dir=target,
+                    org_slug="studio-org-test",
+                )
+                self.assertEqual(out, target.resolve())
+                scaffold.validate_manifest_and_repo(target)
+
+                # Explicit LLM-Native foundation checks
+                self.assertTrue((target / "UPSTREAM.md").is_file())
+                self.assertTrue((target / "upstream-map.toml").is_file())
+                self.assertTrue((target / "UPSTREAM_SKILLS_LOCK.json").is_file())
+                self.assertTrue((target / "mise.toml").is_file())
+                self.assertTrue((target / "justfile").is_file())
+                self.assertTrue((target / ".pre-commit-config.yaml").is_file())
+                self.assertTrue((target / "rules" / "zero_self_invention.yml").is_file())
+                self.assertTrue((target / ".gitleaks.toml").is_file())
+                self.assertTrue((target / "orca.yaml").is_file())
+                self.assertIn("1.4.281", (target / "orca.yaml").read_text(encoding="utf-8"))
+                self.assertTrue((target / "docs" / "adr" / "CATALOG.md").is_file())
+                tomllib.loads((target / "upstream-map.toml").read_text(encoding="utf-8"))
+                tomllib.loads((target / "mise.toml").read_text(encoding="utf-8"))
+                json.loads((target / "UPSTREAM_SKILLS_LOCK.json").read_text(encoding="utf-8"))
+
+                # Run generated smoke unittest
+                res_test = subprocess.run(
+                    [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                    cwd=target,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(res_test.returncode, 0, res_test.stdout + res_test.stderr)
+
+                if ruff_bin:
+                    res_ruff = subprocess.run(
+                        [ruff_bin, "check", "."], cwd=target, capture_output=True, text=True, check=False
+                    )
+                    self.assertEqual(res_ruff.returncode, 0, res_ruff.stdout + res_ruff.stderr)
+                if ast_bin:
+                    res_ast = subprocess.run(
+                        [ast_bin, "scan", "--config", "sgconfig.yml"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_ast.returncode, 0, res_ast.stdout + res_ast.stderr)
+                if gitleaks_bin:
+                    res_gl = subprocess.run(
+                        [gitleaks_bin, "dir", "--redact", "."],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_gl.returncode, 0, res_gl.stdout + res_gl.stderr)
+                if zizmor_bin:
+                    res_zm = subprocess.run(
+                        [zizmor_bin, "--strict-collection", "--offline", ".github/workflows/"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_zm.returncode, 0, res_zm.stdout + res_zm.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

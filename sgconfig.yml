@@ -1,0 +1,4 @@
+ruleDirs:
+  - rules
+languageGlobs:
+  Tsx: ['*.js', '*.jsx', '*.ts', '*.mjs', '*.cjs', '*.mts', '*.cts']

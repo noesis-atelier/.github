@@ -1,0 +1,2579 @@
+{
+  "schema_version": "studio.starred-domain-overlays.v1",
+  "audited_at_utc": "2026-11-29T21:30:00Z",
+  "source_command": "gh api user/starred --paginate",
+  "audit_summary": {
+    "total_starred": 644,
+    "osi_verified_count": 537,
+    "rejected_count": 107,
+    "osi_allowlist": [
+      "AGPL-3.0",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "GPL-3.0",
+      "ISC",
+      "LGPL-2.1",
+      "LGPL-3.0",
+      "MIT",
+      "MPL-2.0",
+      "NCSA"
+    ],
+    "rejected_spdx_classes": [
+      "BSL*",
+      "BUSL*",
+      "ELv2",
+      "NOASSERTION",
+      "NONE",
+      "CC0-1.0",
+      "CC-BY-SA-4.0",
+      "Non-Commercial"
+    ],
+    "spdx_license_breakdown": {
+      "MIT": 276,
+      "Apache-2.0": 191,
+      "NOASSERTION": 75,
+      "AGPL-3.0": 27,
+      "NONE": 21,
+      "BSD-3-Clause": 17,
+      "GPL-3.0": 14,
+      "CC0-1.0": 7,
+      "BSD-2-Clause": 6,
+      "CC-BY-SA-4.0": 2,
+      "LGPL-2.1": 2,
+      "LGPL-3.0": 2,
+      "BSL-1.0": 1,
+      "ISC": 1,
+      "MPL-2.0": 1,
+      "NCSA": 1
+    }
+  },
+  "overlays": {
+    "illustration-learning": {
+      "overlay_id": "illustration-learning",
+      "title": "Illustration, Visual Design & Active Learning",
+      "description": "Project-scoped overlay for visual illustration craft, editorial diagramming, design systems, and active spaced/structured learning workflows.",
+      "runtime_profile": {
+        "python_version": "3.13",
+        "tools": [
+          "uv",
+          "mise",
+          "just",
+          "prek",
+          "ruff",
+          "ast-grep",
+          "gitleaks",
+          "zizmor"
+        ],
+        "mcp_servers": [
+          "codebase-memory",
+          "xerj"
+        ]
+      },
+      "winner_count": 20,
+      "winners": [
+        {
+          "repo": "ZSeven-W/openpencil",
+          "spdx": "MIT",
+          "stars": 7403,
+          "language": "Rust",
+          "url": "https://github.com/ZSeven-W/openpencil",
+          "role": "AI-native vector design workspace and multi-agent layout tooling",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "storytold/artcraft",
+          "spdx": "Apache-2.0",
+          "stars": 42682,
+          "language": "Rust",
+          "url": "https://github.com/storytold/artcraft",
+          "role": "Intentional visual crafting engine for artists, designers, and filmmakers",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Leonxlnx/taste-skill",
+          "spdx": "MIT",
+          "stars": 123009,
+          "language": "JavaScript",
+          "url": "https://github.com/Leonxlnx/taste-skill",
+          "role": "Art direction, visual reference, and browser-verified taste skill",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pbakaus/impeccable",
+          "spdx": "Apache-2.0",
+          "stars": 118934,
+          "language": "Rust",
+          "url": "https://github.com/pbakaus/impeccable",
+          "role": "Design critique, visual polish, and craft vocabulary",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+          "spdx": "MIT",
+          "stars": 155914,
+          "language": "Python",
+          "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+          "role": "Cross-platform UI/UX visual system intelligence",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Nutlope/hallmark",
+          "spdx": "MIT",
+          "stars": 62908,
+          "language": "CSS",
+          "url": "https://github.com/Nutlope/hallmark",
+          "role": "Anti-generic visual design system enforcement",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "VoltAgent/awesome-claude-design",
+          "spdx": "MIT",
+          "stars": 4732,
+          "language": "Unknown",
+          "url": "https://github.com/VoltAgent/awesome-claude-design",
+          "role": "68 structured DESIGN.md visual craft references",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "cathrynlavery/diagram-design",
+          "spdx": "MIT",
+          "stars": 75414,
+          "language": "HTML",
+          "url": "https://github.com/cathrynlavery/diagram-design",
+          "role": "Editorial diagramming patterns (52 structured visual schemas)",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tt-a1i/archify",
+          "spdx": "Apache-2.0",
+          "stars": 101423,
+          "language": "JavaScript",
+          "url": "https://github.com/tt-a1i/archify",
+          "role": "Interactive diagram and visual explanation generator",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "likec4/likec4",
+          "spdx": "MIT",
+          "stars": 6188,
+          "language": "TypeScript",
+          "url": "https://github.com/likec4/likec4",
+          "role": "Architecture-as-code live visual diagrams",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "abi/screenshot-to-code",
+          "spdx": "MIT",
+          "stars": 81499,
+          "language": "Python",
+          "url": "https://github.com/abi/screenshot-to-code",
+          "role": "Visual screenshot to structured markup/UI reference",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "meta/astryx",
+          "spdx": "MIT",
+          "stars": 33853,
+          "language": "TypeScript",
+          "url": "https://github.com/meta/astryx",
+          "role": "Agent-ready customizable design system primitives",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "google-labs-code/stitch-skills",
+          "spdx": "Apache-2.0",
+          "stars": 14238,
+          "language": "TypeScript",
+          "url": "https://github.com/google-labs-code/stitch-skills",
+          "role": "Agent skills for structured visual design workflows",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Egonex-AI/Understand-Anything",
+          "spdx": "MIT",
+          "stars": 94907,
+          "language": "TypeScript",
+          "url": "https://github.com/Egonex-AI/Understand-Anything",
+          "role": "Interactive teaching knowledge graphs",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "amosblomqvist/learnharness",
+          "spdx": "AGPL-3.0",
+          "stars": 13577,
+          "language": "TypeScript",
+          "url": "https://github.com/amosblomqvist/learnharness",
+          "role": "Agentic spaced/structured harness for mastering difficult subjects",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "heohlee/learnharness-git",
+          "spdx": "AGPL-3.0",
+          "stars": 7,
+          "language": "TypeScript",
+          "url": "https://github.com/heohlee/learnharness-git",
+          "role": "Git-backed persistence and sync for LearnHarness study state",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "HKUDS/DeepTutor",
+          "spdx": "Apache-2.0",
+          "stars": 64261,
+          "language": "Python",
+          "url": "https://github.com/HKUDS/DeepTutor",
+          "role": "Personalized lifelong tutoring pipeline",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "THU-MAIC/OpenMAIC",
+          "spdx": "MIT",
+          "stars": 45105,
+          "language": "TypeScript",
+          "url": "https://github.com/THU-MAIC/OpenMAIC",
+          "role": "Multi-agent interactive classroom learning environment",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "virgiliojr94/book-to-skill",
+          "spdx": "MIT",
+          "stars": 39293,
+          "language": "Python",
+          "url": "https://github.com/virgiliojr94/book-to-skill",
+          "role": "Convert technical/art reference PDFs into structured study skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Crosstalk-Solutions/project-nomad",
+          "spdx": "Apache-2.0",
+          "stars": 44635,
+          "language": "TypeScript",
+          "url": "https://github.com/Crosstalk-Solutions/project-nomad",
+          "role": "Offline-first reference knowledge and education archive",
+          "origin": "starred-spdx-verified"
+        }
+      ],
+      "excluded_count": 4,
+      "excluded_candidates": [
+        {
+          "repo": "ankitects/anki",
+          "spdx": "NOASSERTION",
+          "stars": 33115,
+          "url": "https://github.com/ankitects/anki",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 requires upstream license audit before admittance."
+        },
+        {
+          "repo": "donnemartin/system-design-primer",
+          "spdx": "NOASSERTION",
+          "stars": 379734,
+          "url": "https://github.com/donnemartin/system-design-primer",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded under strict SPDX gate."
+        },
+        {
+          "repo": "tn-lorenz/awesome-learnharness",
+          "spdx": "NONE",
+          "stars": 16,
+          "url": "https://github.com/tn-lorenz/awesome-learnharness",
+          "decision": "excluded_spdx_firewall",
+          "reason": "No GitHub SPDX license (None) \u2014 excluded."
+        },
+        {
+          "repo": "FlorianBruniaux/claude-code-ultimate-guide",
+          "spdx": "CC-BY-SA-4.0",
+          "stars": 7541,
+          "url": "https://github.com/FlorianBruniaux/claude-code-ultimate-guide",
+          "decision": "excluded_spdx_firewall",
+          "reason": "CC-BY-SA-4.0 content license \u2014 not OSI software-approved."
+        }
+      ]
+    },
+    "touchdesigner-creative-av": {
+      "overlay_id": "touchdesigner-creative-av",
+      "title": "TouchDesigner 2025.33230 & Real-Time Creative Audio-Visual",
+      "description": "Project-scoped overlay for TouchDesigner POPs/GLSL/COMP architectures, real-time audio/video/motion pipelines, Apple Silicon MLX/Metal acceleration, and creative-AV observability.",
+      "runtime_profile": {
+        "python_version": "3.11",
+        "tools": [
+          "uv",
+          "mise",
+          "just",
+          "prek",
+          "ruff",
+          "ast-grep",
+          "gitleaks",
+          "zizmor"
+        ],
+        "mcp_servers": [
+          "codebase-memory",
+          "xerj"
+        ]
+      },
+      "winner_count": 17,
+      "winners": [
+        {
+          "repo": "nexu-io/openmotion",
+          "spdx": "Apache-2.0",
+          "stars": 17548,
+          "language": "TypeScript",
+          "url": "https://github.com/nexu-io/openmotion",
+          "role": "Editable motion graphics and reference-video timeline synthesis",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "bradautomates/claude-video",
+          "spdx": "MIT",
+          "stars": 22181,
+          "language": "Python",
+          "url": "https://github.com/bradautomates/claude-video",
+          "role": "Frame extraction, transcription, and visual critique pipeline",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "immich-app/immich",
+          "spdx": "AGPL-3.0",
+          "stars": 120459,
+          "language": "TypeScript",
+          "url": "https://github.com/immich-app/immich",
+          "role": "Self-hosted photo and video reference asset archive",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tradingview/lightweight-charts",
+          "spdx": "Apache-2.0",
+          "stars": 18026,
+          "language": "TypeScript",
+          "url": "https://github.com/tradingview/lightweight-charts",
+          "role": "High-FPS HTML5 canvas real-time waveform/series rendering",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "perspective-dev/perspective",
+          "spdx": "Apache-2.0",
+          "stars": 11884,
+          "language": "Rust",
+          "url": "https://github.com/perspective-dev/perspective",
+          "role": "WebAssembly streaming visual telemetry and frame analytics",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "margelo/react-native-graph",
+          "spdx": "MIT",
+          "stars": 2642,
+          "language": "TypeScript",
+          "url": "https://github.com/margelo/react-native-graph",
+          "role": "Skia-backed high-frame-rate GPU curve rendering",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "rerun-io/rerun",
+          "spdx": "Apache-2.0",
+          "stars": 11883,
+          "language": "Rust",
+          "url": "https://github.com/rerun-io/rerun",
+          "role": "Multimodal spatial, 3D, and frame-stream visualizer",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "livekit/agents",
+          "spdx": "Apache-2.0",
+          "stars": 15407,
+          "language": "Python",
+          "url": "https://github.com/livekit/agents",
+          "role": "Real-time low-latency audio/voice/video agent runtime",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "NVIDIA-NeMo/Speech",
+          "spdx": "Apache-2.0",
+          "stars": 18798,
+          "language": "Python",
+          "url": "https://github.com/NVIDIA-NeMo/Speech",
+          "role": "Speech and audio generative processing toolkit",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "modelscope/FunASR",
+          "spdx": "MIT",
+          "stars": 21165,
+          "language": "Python",
+          "url": "https://github.com/modelscope/FunASR",
+          "role": "Streaming ASR, VAD, and real-time audio segmentation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ashhart/TensorFold",
+          "spdx": "Apache-2.0",
+          "stars": 2533,
+          "language": "Zig",
+          "url": "https://github.com/ashhart/TensorFold",
+          "role": "Metal, CUDA, and Vulkan inference runtime for local shaders/models",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ml-explore/mlx",
+          "spdx": "MIT",
+          "stars": 29330,
+          "language": "C++",
+          "url": "https://github.com/ml-explore/mlx",
+          "role": "Apple Silicon Metal GPU array framework for M-series creative compute",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "unslothai/unsloth",
+          "spdx": "Apache-2.0",
+          "stars": 80498,
+          "language": "Python",
+          "url": "https://github.com/unslothai/unsloth",
+          "role": "Local diffusion and multimodal model studio (MLX/GGUF)",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "CopilotKit/CopilotKit",
+          "spdx": "MIT",
+          "stars": 39050,
+          "language": "TypeScript",
+          "url": "https://github.com/CopilotKit/CopilotKit",
+          "role": "Generative UI canvas and interactive control surfaces",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ag-ui-protocol/ag-ui",
+          "spdx": "MIT",
+          "stars": 22155,
+          "language": "TypeScript",
+          "url": "https://github.com/ag-ui-protocol/ag-ui",
+          "role": "Agent-to-UI streaming event protocol",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "HarnessMD/munder-difflin",
+          "spdx": "MIT",
+          "stars": 10188,
+          "language": "JavaScript",
+          "url": "https://github.com/HarnessMD/munder-difflin",
+          "role": "Interactive custom visual world sandbox",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "stablyai/orca",
+          "spdx": "MIT",
+          "stars": 144979,
+          "language": "TypeScript",
+          "url": "https://github.com/stablyai/orca",
+          "role": "Isolated worktree orchestrator for parallel TouchDesigner/AV branches",
+          "origin": "starred-spdx-verified"
+        }
+      ],
+      "excluded_count": 3,
+      "excluded_candidates": [
+        {
+          "repo": "Open-LLM-VTuber/Open-LLM-VTuber",
+          "spdx": "NOASSERTION",
+          "stars": 15068,
+          "url": "https://github.com/Open-LLM-VTuber/Open-LLM-VTuber",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded under strict SPDX gate."
+        },
+        {
+          "repo": "bilawalsidhu/gods-eye-view",
+          "spdx": "NOASSERTION",
+          "stars": 67451,
+          "url": "https://github.com/bilawalsidhu/gods-eye-view",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded under strict SPDX gate."
+        },
+        {
+          "repo": "uwdata/mosaic",
+          "spdx": "NOASSERTION",
+          "stars": 1415,
+          "url": "https://github.com/uwdata/mosaic",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded under strict SPDX gate."
+        }
+      ]
+    },
+    "compounding-research": {
+      "overlay_id": "compounding-research",
+      "title": "Compounding Multi-Agent Research, Evals & Formal Engineering",
+      "description": "Project-scoped overlay for multi-runtime agent harnesses, AST/code-graph intelligence, RAG/memory spines, Inspect/Promptfoo/DSPy evals, formal verification, and quantitative research.",
+      "runtime_profile": {
+        "python_version": "3.13",
+        "tools": [
+          "uv",
+          "mise",
+          "just",
+          "prek",
+          "ruff",
+          "ty",
+          "ast-grep",
+          "gitleaks",
+          "zizmor",
+          "trivy",
+          "syft",
+          "shellcheck"
+        ],
+        "mcp_servers": [
+          "codebase-memory",
+          "xerj"
+        ]
+      },
+      "winner_count": 83,
+      "winners": [
+        {
+          "repo": "stablyai/orca",
+          "spdx": "MIT",
+          "stars": 144979,
+          "language": "TypeScript",
+          "url": "https://github.com/stablyai/orca",
+          "role": "Cross-runtime worktree and orchestration control plane",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "earendil-works/pi",
+          "spdx": "MIT",
+          "stars": 124696,
+          "language": "TypeScript",
+          "url": "https://github.com/earendil-works/pi",
+          "role": "Minimal coding agent CLI and extension runtime",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "can1357/oh-my-pi",
+          "spdx": "MIT",
+          "stars": 40154,
+          "language": "TypeScript",
+          "url": "https://github.com/can1357/oh-my-pi",
+          "role": "IDE-wired multi-agent Pi runtime",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Yeachan-Heo/oh-my-claudecode",
+          "spdx": "MIT",
+          "stars": 41122,
+          "language": "TypeScript",
+          "url": "https://github.com/Yeachan-Heo/oh-my-claudecode",
+          "role": "Multi-agent orchestration plugin for Claude Code",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Yeachan-Heo/oh-my-codex",
+          "spdx": "MIT",
+          "stars": 33870,
+          "language": "TypeScript",
+          "url": "https://github.com/Yeachan-Heo/oh-my-codex",
+          "role": "Multi-agent orchestration plugin for OpenAI Codex",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "aaif-goose/goose",
+          "spdx": "Apache-2.0",
+          "stars": 57138,
+          "language": "Rust",
+          "url": "https://github.com/aaif-goose/goose",
+          "role": "AAIF open-source extensible coding agent",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "agentskills/agentskills",
+          "spdx": "Apache-2.0",
+          "stars": 27751,
+          "language": "Python",
+          "url": "https://github.com/agentskills/agentskills",
+          "role": "Open standard specification for portable Agent Skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "NVIDIA/SkillEvaluator",
+          "spdx": "Apache-2.0",
+          "stars": 4683,
+          "language": "Python",
+          "url": "https://github.com/NVIDIA/SkillEvaluator",
+          "role": "Multi-tier quality and security evaluation framework for agent skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "cheaper-inference/OmniRoute",
+          "spdx": "MIT",
+          "stars": 91164,
+          "language": "TypeScript",
+          "url": "https://github.com/cheaper-inference/OmniRoute",
+          "role": "Local multi-provider AI gateway and fallback router",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "EveryInc/compound-engineering-plugin",
+          "spdx": "MIT",
+          "stars": 26269,
+          "language": "TypeScript",
+          "url": "https://github.com/EveryInc/compound-engineering-plugin",
+          "role": "Compound engineering workflow loops for agent teams",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "anthropics/sandbox-runtime",
+          "spdx": "Apache-2.0",
+          "stars": 7326,
+          "language": "TypeScript",
+          "url": "https://github.com/anthropics/sandbox-runtime",
+          "role": "OS-level filesystem and network sandbox enforcement",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pydantic/monty",
+          "spdx": "MIT",
+          "stars": 9196,
+          "language": "Rust",
+          "url": "https://github.com/pydantic/monty",
+          "role": "Rust-isolated Python execution sandbox for agent-authored code",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "agentclientprotocol/agent-client-protocol",
+          "spdx": "Apache-2.0",
+          "stars": 4770,
+          "language": "Rust",
+          "url": "https://github.com/agentclientprotocol/agent-client-protocol",
+          "role": "Standard ACP editor-agent protocol",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "modelcontextprotocol/python-sdk",
+          "spdx": "MIT",
+          "stars": 25007,
+          "language": "Python",
+          "url": "https://github.com/modelcontextprotocol/python-sdk",
+          "role": "Official MCP stdio/streamable Python SDK",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "a2aproject/A2A",
+          "spdx": "Apache-2.0",
+          "stars": 26748,
+          "language": "Shell",
+          "url": "https://github.com/a2aproject/A2A",
+          "role": "Agent-to-Agent open interoperability protocol",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "DeusData/codebase-memory-mcp",
+          "spdx": "MIT",
+          "stars": 49334,
+          "language": "C",
+          "url": "https://github.com/DeusData/codebase-memory-mcp",
+          "role": "Persistent AST and call-graph MCP server",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "xerj-org/xerj",
+          "spdx": "Apache-2.0",
+          "stars": 22739,
+          "language": "Rust",
+          "url": "https://github.com/xerj-org/xerj",
+          "role": "Rust BM25 + neural vector RAG and durable memory MCP",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tree-sitter/tree-sitter",
+          "spdx": "MIT",
+          "stars": 27622,
+          "language": "Rust",
+          "url": "https://github.com/tree-sitter/tree-sitter",
+          "role": "Incremental multi-language syntax parsing foundation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tirth8205/code-review-graph",
+          "spdx": "MIT",
+          "stars": 32974,
+          "language": "Python",
+          "url": "https://github.com/tirth8205/code-review-graph",
+          "role": "Local code intelligence graph for review agents",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Graphify-Labs/graphify",
+          "spdx": "Apache-2.0",
+          "stars": 154951,
+          "language": "Python",
+          "url": "https://github.com/Graphify-Labs/graphify",
+          "role": "Codebase, schema, and PDF knowledge graph builder",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "VectifyAI/PageIndex",
+          "spdx": "MIT",
+          "stars": 40843,
+          "language": "Python",
+          "url": "https://github.com/VectifyAI/PageIndex",
+          "role": "Reasoning-based vectorless document index",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "topoteretes/cognee",
+          "spdx": "Apache-2.0",
+          "stars": 33718,
+          "language": "Python",
+          "url": "https://github.com/topoteretes/cognee",
+          "role": "Structured long-term agent memory graph",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "mem0ai/mem0",
+          "spdx": "Apache-2.0",
+          "stars": 69632,
+          "language": "Python",
+          "url": "https://github.com/mem0ai/mem0",
+          "role": "Persistent memory layer for AI agents",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "vectorize-io/hindsight",
+          "spdx": "MIT",
+          "stars": 64141,
+          "language": "Python",
+          "url": "https://github.com/vectorize-io/hindsight",
+          "role": "Learning agent memory framework",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "EverMind-AI/EverOS",
+          "spdx": "Apache-2.0",
+          "stars": 14027,
+          "language": "Python",
+          "url": "https://github.com/EverMind-AI/EverOS",
+          "role": "Markdown-native portable agent memory layer",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "thedotmack/claude-mem",
+          "spdx": "Apache-2.0",
+          "stars": 120641,
+          "language": "TypeScript",
+          "url": "https://github.com/thedotmack/claude-mem",
+          "role": "Cross-session context capture for coding agents",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "UKGovernmentBEIS/inspect_ai",
+          "spdx": "MIT",
+          "stars": 3366,
+          "language": "Python",
+          "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+          "role": "Deterministic safety and capability evaluation harness",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "meridianlabs-ai/inspect_scout",
+          "spdx": "MIT",
+          "stars": 93,
+          "language": "Python",
+          "url": "https://github.com/meridianlabs-ai/inspect_scout",
+          "role": "Deep transcript analysis for Inspect AI",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "meridianlabs-ai/inspect_swe",
+          "spdx": "MIT",
+          "stars": 43,
+          "language": "Python",
+          "url": "https://github.com/meridianlabs-ai/inspect_swe",
+          "role": "SWE evaluation runner for Inspect AI",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "promptfoo/promptfoo",
+          "spdx": "MIT",
+          "stars": 27814,
+          "language": "TypeScript",
+          "url": "https://github.com/promptfoo/promptfoo",
+          "role": "Red-team, prompt, and RAG regression evaluation suite",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "stanfordnlp/dspy",
+          "spdx": "MIT",
+          "stars": 39306,
+          "language": "Python",
+          "url": "https://github.com/stanfordnlp/dspy",
+          "role": "Programmatic LM pipelines and signature optimization",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "gepa-ai/gepa",
+          "spdx": "MIT",
+          "stars": 7638,
+          "language": "Jupyter Notebook",
+          "url": "https://github.com/gepa-ai/gepa",
+          "role": "Reflective prompt/code optimization engine",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "SakanaAI/ShinkaEvolve",
+          "spdx": "Apache-2.0",
+          "stars": 1555,
+          "language": "Python",
+          "url": "https://github.com/SakanaAI/ShinkaEvolve",
+          "role": "Sample-efficient evolutionary program optimization",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "microsoft/PyRIT",
+          "spdx": "MIT",
+          "stars": 5190,
+          "language": "Python",
+          "url": "https://github.com/microsoft/PyRIT",
+          "role": "Automated AI red-teaming toolkit",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ethz-spylab/agentdojo",
+          "spdx": "MIT",
+          "stars": 1084,
+          "language": "Python",
+          "url": "https://github.com/ethz-spylab/agentdojo",
+          "role": "Dynamic attack/defense benchmark for tool-using agents",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "snyk/agent-scan",
+          "spdx": "Apache-2.0",
+          "stars": 3290,
+          "language": "Python",
+          "url": "https://github.com/snyk/agent-scan",
+          "role": "Security scanner for MCP servers and agent skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "comet-ml/opik",
+          "spdx": "Apache-2.0",
+          "stars": 23528,
+          "language": "Java",
+          "url": "https://github.com/comet-ml/opik",
+          "role": "Tracing and evaluation observability for LLM pipelines",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "leanprover/lean4",
+          "spdx": "Apache-2.0",
+          "stars": 10532,
+          "language": "Lean",
+          "url": "https://github.com/leanprover/lean4",
+          "role": "Formal theorem prover and specification language",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "quint-co/quint",
+          "spdx": "Apache-2.0",
+          "stars": 2248,
+          "language": "TypeScript",
+          "url": "https://github.com/quint-co/quint",
+          "role": "Executable TLA+ temporal specification language",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "boxed/mutmut",
+          "spdx": "BSD-3-Clause",
+          "stars": 1607,
+          "language": "Python",
+          "url": "https://github.com/boxed/mutmut",
+          "role": "Mutation testing suite for critical invariants",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pschanely/hypothesis-crosshair",
+          "spdx": "MIT",
+          "stars": 30,
+          "language": "Python",
+          "url": "https://github.com/pschanely/hypothesis-crosshair",
+          "role": "Symbolic execution bridge for Hypothesis tests",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ast-grep/ast-grep",
+          "spdx": "MIT",
+          "stars": 16773,
+          "language": "Rust",
+          "url": "https://github.com/ast-grep/ast-grep",
+          "role": "Structural AST rule enforcement and refactoring",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "astral-sh/ruff",
+          "spdx": "MIT",
+          "stars": 51582,
+          "language": "Rust",
+          "url": "https://github.com/astral-sh/ruff",
+          "role": "High-speed Python linter and formatter",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "astral-sh/ty",
+          "spdx": "MIT",
+          "stars": 20173,
+          "language": "Python",
+          "url": "https://github.com/astral-sh/ty",
+          "role": "Rust-native static Python type checker",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "zizmorcore/zizmor",
+          "spdx": "MIT",
+          "stars": 7201,
+          "language": "Rust",
+          "url": "https://github.com/zizmorcore/zizmor",
+          "role": "Static security auditor for GitHub Actions",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "gitleaks/gitleaks",
+          "spdx": "MIT",
+          "stars": 31431,
+          "language": "Go",
+          "url": "https://github.com/gitleaks/gitleaks",
+          "role": "Secret and hardcoded path leak scanner",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "aquasecurity/trivy",
+          "spdx": "Apache-2.0",
+          "stars": 39885,
+          "language": "Go",
+          "url": "https://github.com/aquasecurity/trivy",
+          "role": "Vulnerability, secret, and SPDX license scanner",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "anchore/syft",
+          "spdx": "Apache-2.0",
+          "stars": 9990,
+          "language": "Go",
+          "url": "https://github.com/anchore/syft",
+          "role": "CycloneDX/SPDX SBOM generator",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "j178/prek",
+          "spdx": "MIT",
+          "stars": 8875,
+          "language": "Rust",
+          "url": "https://github.com/j178/prek",
+          "role": "Rust drop-in pre-commit hook runner",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "rhysd/actionlint",
+          "spdx": "MIT",
+          "stars": 4448,
+          "language": "Go",
+          "url": "https://github.com/rhysd/actionlint",
+          "role": "GitHub Actions syntax and expression linter",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "koalaman/shellcheck",
+          "spdx": "GPL-3.0",
+          "stars": 40406,
+          "language": "Haskell",
+          "url": "https://github.com/koalaman/shellcheck",
+          "role": "Static analyzer for shell scripts",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "suzuki-shunsuke/pinact",
+          "spdx": "MIT",
+          "stars": 1266,
+          "language": "Go",
+          "url": "https://github.com/suzuki-shunsuke/pinact",
+          "role": "SHA-pinning CLI for GitHub Actions workflows",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "zensical/zensical",
+          "spdx": "MIT",
+          "stars": 6294,
+          "language": "Rust",
+          "url": "https://github.com/zensical/zensical",
+          "role": "Strict static architecture and ADR documentation builder",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pola-rs/polars",
+          "spdx": "MIT",
+          "stars": 40586,
+          "language": "Rust",
+          "url": "https://github.com/pola-rs/polars",
+          "role": "Rust-backed columnar DataFrame engine",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "duckdb/duckdb",
+          "spdx": "MIT",
+          "stars": 43495,
+          "language": "C++",
+          "url": "https://github.com/duckdb/duckdb",
+          "role": "In-process analytical SQL database",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "duckdb/ducklake",
+          "spdx": "MIT",
+          "stars": 3397,
+          "language": "C++",
+          "url": "https://github.com/duckdb/ducklake",
+          "role": "Integrated SQL data lake catalog format",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "marimo-team/marimo",
+          "spdx": "Apache-2.0",
+          "stars": 23801,
+          "language": "Python",
+          "url": "https://github.com/marimo-team/marimo",
+          "role": "Reproducible reactive Python notebooks",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "mlflow/mlflow",
+          "spdx": "Apache-2.0",
+          "stars": 29020,
+          "language": "Python",
+          "url": "https://github.com/mlflow/mlflow",
+          "role": "Experiment tracking and model lineage registry",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "dagster-io/dagster",
+          "spdx": "Apache-2.0",
+          "stars": 16491,
+          "language": "Python",
+          "url": "https://github.com/dagster-io/dagster",
+          "role": "Declarative asset orchestration platform",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "optuna/optuna",
+          "spdx": "MIT",
+          "stars": 15106,
+          "language": "Python",
+          "url": "https://github.com/optuna/optuna",
+          "role": "Bayesian hyperparameter optimization framework",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tobymao/sqlglot",
+          "spdx": "MIT",
+          "stars": 9827,
+          "language": "Python",
+          "url": "https://github.com/tobymao/sqlglot",
+          "role": "Pure-Python SQL parser and transpiler",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "unionai-oss/pandera",
+          "spdx": "MIT",
+          "stars": 4541,
+          "language": "Python",
+          "url": "https://github.com/unionai-oss/pandera",
+          "role": "Statistical DataFrame schema validation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pydantic/pydantic",
+          "spdx": "MIT",
+          "stars": 29739,
+          "language": "Python",
+          "url": "https://github.com/pydantic/pydantic",
+          "role": "Typed Python data contracts (v2)",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "pytest-dev/pytest",
+          "spdx": "MIT",
+          "stars": 14802,
+          "language": "Python",
+          "url": "https://github.com/pytest-dev/pytest",
+          "role": "Automated Python test runner",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "dgunning/edgartools",
+          "spdx": "MIT",
+          "stars": 2893,
+          "language": "Python",
+          "url": "https://github.com/dgunning/edgartools",
+          "role": "Point-in-time SEC EDGAR filings analyzer",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "nautechsystems/nautilus_trader",
+          "spdx": "LGPL-3.0",
+          "stars": 31914,
+          "language": "Rust",
+          "url": "https://github.com/nautechsystems/nautilus_trader",
+          "role": "Rust-native event-driven trading and backtesting engine",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "nkaz001/hftbacktest",
+          "spdx": "MIT",
+          "stars": 5157,
+          "language": "Rust",
+          "url": "https://github.com/nkaz001/hftbacktest",
+          "role": "Tick-level microstructure and queue simulation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "skfolio/skfolio",
+          "spdx": "BSD-3-Clause",
+          "stars": 2686,
+          "language": "Python",
+          "url": "https://github.com/skfolio/skfolio",
+          "role": "Purged cross-validation and convex portfolio optimization",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ml4t/diagnostic",
+          "spdx": "MIT",
+          "stars": 54,
+          "language": "Python",
+          "url": "https://github.com/ml4t/diagnostic",
+          "role": "DSR, PBO, and backtest signal validation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ml4t/engineer",
+          "spdx": "MIT",
+          "stars": 34,
+          "language": "Python",
+          "url": "https://github.com/ml4t/engineer",
+          "role": "Leakage-safe financial feature engineering",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ml4t/skills",
+          "spdx": "Apache-2.0",
+          "stars": 52,
+          "language": "Python",
+          "url": "https://github.com/ml4t/skills",
+          "role": "Portable ML4T agent skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tradermonty/claude-trading-skills",
+          "spdx": "MIT",
+          "stars": 9011,
+          "language": "Python",
+          "url": "https://github.com/tradermonty/claude-trading-skills",
+          "role": "MIT equity research and risk skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "oxfordcontrol/Clarabel.rs",
+          "spdx": "Apache-2.0",
+          "stars": 635,
+          "language": "Rust",
+          "url": "https://github.com/oxfordcontrol/Clarabel.rs",
+          "role": "Interior-point conic optimizer in Rust",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "scikit-learn-contrib/MAPIE",
+          "spdx": "BSD-3-Clause",
+          "stars": 1705,
+          "language": "Jupyter Notebook",
+          "url": "https://github.com/scikit-learn-contrib/MAPIE",
+          "role": "Conformal prediction uncertainty intervals",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "DoubleML/doubleml-for-py",
+          "spdx": "BSD-3-Clause",
+          "stars": 806,
+          "language": "Python",
+          "url": "https://github.com/DoubleML/doubleml-for-py",
+          "role": "Double machine learning causal inference",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "online-ml/river",
+          "spdx": "BSD-3-Clause",
+          "stars": 6158,
+          "language": "Python",
+          "url": "https://github.com/online-ml/river",
+          "role": "Streaming online machine learning",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "deepcharles/ruptures",
+          "spdx": "BSD-2-Clause",
+          "stars": 2124,
+          "language": "Python",
+          "url": "https://github.com/deepcharles/ruptures",
+          "role": "Offline structural change-point detection",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "statsmodels/statsmodels",
+          "spdx": "BSD-3-Clause",
+          "stars": 11774,
+          "language": "Python",
+          "url": "https://github.com/statsmodels/statsmodels",
+          "role": "Statistical modeling, HAC, and econometrics",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "K-Dense-AI/scientific-agent-skills",
+          "spdx": "MIT",
+          "stars": 58936,
+          "language": "Python",
+          "url": "https://github.com/K-Dense-AI/scientific-agent-skills",
+          "role": "MIT scientific research agent skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Orchestra-Research/AI-Research-SKILLs",
+          "spdx": "MIT",
+          "stars": 14908,
+          "language": "TeX",
+          "url": "https://github.com/Orchestra-Research/AI-Research-SKILLs",
+          "role": "MIT AI research workflow skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "wanshuiyin/Auto-claude-code-research-in-sleep",
+          "spdx": "MIT",
+          "stars": 20103,
+          "language": "Python",
+          "url": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
+          "role": "Lightweight markdown skills for autonomous research loops",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "assafelovic/gpt-researcher",
+          "spdx": "Apache-2.0",
+          "stars": 30986,
+          "language": "Python",
+          "url": "https://github.com/assafelovic/gpt-researcher",
+          "role": "Multi-source automated research pipeline",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "LearningCircuit/local-deep-research",
+          "spdx": "MIT",
+          "stars": 9693,
+          "language": "Python",
+          "url": "https://github.com/LearningCircuit/local-deep-research",
+          "role": "Local-LLM-compatible deep research agent",
+          "origin": "starred-spdx-verified"
+        }
+      ],
+      "excluded_count": 10,
+      "excluded_candidates": [
+        {
+          "repo": "PriorLabs/TabPFN",
+          "spdx": "Apache-2.0",
+          "stars": 8553,
+          "url": "https://github.com/PriorLabs/TabPFN",
+          "decision": "excluded_spdx_firewall",
+          "reason": "Apache-2.0 source code, but pretrained weights v2.5/v3 are Non-Commercial \u2014 excluded by Tier-0 firewall."
+        },
+        {
+          "repo": "catchorg/Catch2",
+          "spdx": "BSL-1.0",
+          "stars": 21638,
+          "url": "https://github.com/catchorg/Catch2",
+          "decision": "excluded_spdx_firewall",
+          "reason": "BSL-1.0 (Boost Software License 1.0) \u2014 rejected by strict BSL* pattern firewall."
+        },
+        {
+          "repo": "Z3Prover/z3",
+          "spdx": "NOASSERTION",
+          "stars": 13013,
+          "url": "https://github.com/Z3Prover/z3",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API (MIT upstream file, flagged pending explicit SPDX metadata)."
+        },
+        {
+          "repo": "pschanely/CrossHair",
+          "spdx": "NOASSERTION",
+          "stars": 1373,
+          "url": "https://github.com/pschanely/CrossHair",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 isolate via uvx tool runner rather than direct dependency."
+        },
+        {
+          "repo": "HypothesisWorks/hypothesis",
+          "spdx": "NOASSERTION",
+          "stars": 9286,
+          "url": "https://github.com/HypothesisWorks/hypothesis",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API (MPL-2.0 upstream, flagged for explicit manifest note)."
+        },
+        {
+          "repo": "code-yeongyu/oh-my-openagent",
+          "spdx": "NOASSERTION",
+          "stars": 71188,
+          "url": "https://github.com/code-yeongyu/oh-my-openagent",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded."
+        },
+        {
+          "repo": "karpathy/autoresearch",
+          "spdx": "NONE",
+          "stars": 100785,
+          "url": "https://github.com/karpathy/autoresearch",
+          "decision": "excluded_spdx_firewall",
+          "reason": "No GitHub SPDX license (None) \u2014 excluded."
+        },
+        {
+          "repo": "trailofbits/skills",
+          "spdx": "CC-BY-SA-4.0",
+          "stars": 8489,
+          "url": "https://github.com/trailofbits/skills",
+          "decision": "excluded_spdx_firewall",
+          "reason": "CC-BY-SA-4.0 \u2014 non-OSI software license, excluded."
+        },
+        {
+          "repo": "multica-ai/multica",
+          "spdx": "NOASSERTION",
+          "stars": 58367,
+          "url": "https://github.com/multica-ai/multica",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION / source-available \u2014 excluded."
+        },
+        {
+          "repo": "polakowo/vectorbt",
+          "spdx": "NOASSERTION",
+          "stars": 9985,
+          "url": "https://github.com/polakowo/vectorbt",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION + banned in Tier-0 charter \u2014 excluded."
+        }
+      ]
+    },
+    "personal-utilities": {
+      "overlay_id": "personal-utilities",
+      "title": "Personal Sovereign Workstation & Productivity Utilities",
+      "description": "Project-scoped overlay for macOS/Unix developer ergonomics, declarative toolchains, encrypted backups, Obsidian knowledge vaults, headless browser automation, and session telemetry.",
+      "runtime_profile": {
+        "python_version": "3.13",
+        "tools": [
+          "uv",
+          "mise",
+          "just",
+          "prek",
+          "ruff",
+          "ast-grep",
+          "gitleaks",
+          "zizmor",
+          "shellcheck"
+        ],
+        "mcp_servers": [
+          "codebase-memory",
+          "xerj"
+        ]
+      },
+      "winner_count": 42,
+      "winners": [
+        {
+          "repo": "jdx/mise",
+          "spdx": "MIT",
+          "stars": 36633,
+          "language": "Rust",
+          "url": "https://github.com/jdx/mise",
+          "role": "Declarative polyglot CLI toolchain and lockfile manager",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "astral-sh/uv",
+          "spdx": "Apache-2.0",
+          "stars": 92726,
+          "language": "Rust",
+          "url": "https://github.com/astral-sh/uv",
+          "role": "Fast Rust Python toolchain and lockfile resolver",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tmux/tmux",
+          "spdx": "ISC",
+          "stars": 50696,
+          "language": "C",
+          "url": "https://github.com/tmux/tmux",
+          "role": "Persistent terminal multiplexer",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "cli/cli",
+          "spdx": "MIT",
+          "stars": 47335,
+          "language": "Go",
+          "url": "https://github.com/cli/cli",
+          "role": "Official GitHub CLI (gh)",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "ohmyzsh/ohmyzsh",
+          "spdx": "MIT",
+          "stars": 190900,
+          "language": "Shell",
+          "url": "https://github.com/ohmyzsh/ohmyzsh",
+          "role": "Modular Zsh shell framework",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "tw93/Mole",
+          "spdx": "GPL-3.0",
+          "stars": 76610,
+          "language": "Shell",
+          "url": "https://github.com/tw93/Mole",
+          "role": "Open-source macOS/workstation disk and cache cleaner",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "apple/container",
+          "spdx": "Apache-2.0",
+          "stars": 52160,
+          "language": "Swift",
+          "url": "https://github.com/apple/container",
+          "role": "Swift lightweight Linux container runtime for macOS",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "max-sixty/worktrunk",
+          "spdx": "Apache-2.0",
+          "stars": 12827,
+          "language": "Rust",
+          "url": "https://github.com/max-sixty/worktrunk",
+          "role": "Git worktree CLI built for parallel agent lanes",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "yorukot/superfile",
+          "spdx": "MIT",
+          "stars": 24144,
+          "language": "Go",
+          "url": "https://github.com/yorukot/superfile",
+          "role": "Modern terminal file manager",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "restic/restic",
+          "spdx": "BSD-2-Clause",
+          "stars": 37556,
+          "language": "Go",
+          "url": "https://github.com/restic/restic",
+          "role": "Encrypted, deduplicated local/remote backup engine",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "obsidianmd/obsidian-skills",
+          "spdx": "MIT",
+          "stars": 54993,
+          "language": "Shell",
+          "url": "https://github.com/obsidianmd/obsidian-skills",
+          "role": "Official Obsidian Markdown, Bases, and JSON Canvas skills",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "YishenTu/claudian",
+          "spdx": "MIT",
+          "stars": 16125,
+          "language": "TypeScript",
+          "url": "https://github.com/YishenTu/claudian",
+          "role": "Obsidian plugin embedding coding agents inside local vaults",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "AgriciDaniel/claude-obsidian",
+          "spdx": "MIT",
+          "stars": 16835,
+          "language": "Python",
+          "url": "https://github.com/AgriciDaniel/claude-obsidian",
+          "role": "Self-organizing markdown second-brain workflows",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "eugeniughelbur/obsidian-second-brain",
+          "spdx": "MIT",
+          "stars": 5504,
+          "language": "Python",
+          "url": "https://github.com/eugeniughelbur/obsidian-second-brain",
+          "role": "Plain-markdown persistent cross-agent vault memory",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "breferrari/obsidian-mind",
+          "spdx": "MIT",
+          "stars": 5573,
+          "language": "TypeScript",
+          "url": "https://github.com/breferrari/obsidian-mind",
+          "role": "Structured Obsidian vault memory automation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "lfnovo/open-notebook",
+          "spdx": "MIT",
+          "stars": 42337,
+          "language": "TypeScript",
+          "url": "https://github.com/lfnovo/open-notebook",
+          "role": "Open-source local research notebook",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "deta/surf",
+          "spdx": "Apache-2.0",
+          "stars": 3660,
+          "language": "TypeScript",
+          "url": "https://github.com/deta/surf",
+          "role": "Local-first personal notebook and web clipper",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "paperless-ngx/paperless-ngx",
+          "spdx": "GPL-3.0",
+          "stars": 48791,
+          "language": "Python",
+          "url": "https://github.com/paperless-ngx/paperless-ngx",
+          "role": "Self-hosted document OCR, indexing, and archival",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Zackriya-Solutions/meetily",
+          "spdx": "MIT",
+          "stars": 33135,
+          "language": "Rust",
+          "url": "https://github.com/Zackriya-Solutions/meetily",
+          "role": "Privacy-first local Whisper meeting transcription",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "microsoft/markitdown",
+          "spdx": "MIT",
+          "stars": 198989,
+          "language": "Python",
+          "url": "https://github.com/microsoft/markitdown",
+          "role": "Convert PDFs and office documents to clean Markdown",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "vercel-labs/agent-browser",
+          "spdx": "Apache-2.0",
+          "stars": 54626,
+          "language": "Rust",
+          "url": "https://github.com/vercel-labs/agent-browser",
+          "role": "Fast Rust browser automation CLI for agents",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "vercel-labs/agent-desktop",
+          "spdx": "Apache-2.0",
+          "stars": 27373,
+          "language": "Rust",
+          "url": "https://github.com/vercel-labs/agent-desktop",
+          "role": "Cross-platform computer-use CLI",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "microsoft/playwright",
+          "spdx": "Apache-2.0",
+          "stars": 101328,
+          "language": "TypeScript",
+          "url": "https://github.com/microsoft/playwright",
+          "role": "Deterministic Chromium/WebKit browser automation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "lightpanda-io/browser",
+          "spdx": "AGPL-3.0",
+          "stars": 42737,
+          "language": "Zig",
+          "url": "https://github.com/lightpanda-io/browser",
+          "role": "Zig headless browser designed for automation",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "CloakHQ/CloakBrowser",
+          "spdx": "MIT",
+          "stars": 33986,
+          "language": "Python",
+          "url": "https://github.com/CloakHQ/CloakBrowser",
+          "role": "Playwright-compatible automation browser",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "h4ckf0r0day/obscura",
+          "spdx": "Apache-2.0",
+          "stars": 38122,
+          "language": "Rust",
+          "url": "https://github.com/h4ckf0r0day/obscura",
+          "role": "Rust headless browser for web extraction",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "searxng/searxng",
+          "spdx": "AGPL-3.0",
+          "stars": 40009,
+          "language": "Python",
+          "url": "https://github.com/searxng/searxng",
+          "role": "Self-hosted privacy-respecting metasearch engine",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "D4Vinci/Scrapling",
+          "spdx": "BSD-3-Clause",
+          "stars": 107048,
+          "language": "Python",
+          "url": "https://github.com/D4Vinci/Scrapling",
+          "role": "Adaptive web extraction framework",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "unclecode/crawl4ai",
+          "spdx": "Apache-2.0",
+          "stars": 88132,
+          "language": "Python",
+          "url": "https://github.com/unclecode/crawl4ai",
+          "role": "Structured markdown web crawler",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "rtk-ai/rtk",
+          "spdx": "Apache-2.0",
+          "stars": 88207,
+          "language": "Rust",
+          "url": "https://github.com/rtk-ai/rtk",
+          "role": "Rust CLI output proxy reducing dev command token bloat",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "yamadashy/repomix",
+          "spdx": "MIT",
+          "stars": 29509,
+          "language": "TypeScript",
+          "url": "https://github.com/yamadashy/repomix",
+          "role": "Pack repository context cleanly for offline review",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "kenn-io/agentsview",
+          "spdx": "MIT",
+          "stars": 6573,
+          "language": "Go",
+          "url": "https://github.com/kenn-io/agentsview",
+          "role": "Local-first coding agent session analytics",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "getagentseal/codeburn",
+          "spdx": "MIT",
+          "stars": 11947,
+          "language": "TypeScript",
+          "url": "https://github.com/getagentseal/codeburn",
+          "role": "Local token and cost telemetry across 37 agent tools",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "graykode/abtop",
+          "spdx": "MIT",
+          "stars": 3888,
+          "language": "Rust",
+          "url": "https://github.com/graykode/abtop",
+          "role": "Terminal monitor for live agent sessions",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "farion1231/cc-switch",
+          "spdx": "MIT",
+          "stars": 157975,
+          "language": "Rust",
+          "url": "https://github.com/farion1231/cc-switch",
+          "role": "Cross-platform agent profile and config switcher",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "louislam/uptime-kuma",
+          "spdx": "MIT",
+          "stars": 95034,
+          "language": "JavaScript",
+          "url": "https://github.com/louislam/uptime-kuma",
+          "role": "Self-hosted service and endpoint health monitor",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "warp-tech/warpgate",
+          "spdx": "Apache-2.0",
+          "stars": 8363,
+          "language": "Rust",
+          "url": "https://github.com/warp-tech/warpgate",
+          "role": "Transparent SSH/HTTPS/DB bastion without client plugins",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "getarcaneapp/arcane",
+          "spdx": "BSD-3-Clause",
+          "stars": 10711,
+          "language": "Go",
+          "url": "https://github.com/getarcaneapp/arcane",
+          "role": "Modern Docker container management UI",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "Kong/insomnia",
+          "spdx": "Apache-2.0",
+          "stars": 40203,
+          "language": "TypeScript",
+          "url": "https://github.com/Kong/insomnia",
+          "role": "Local-first API, GraphQL, and gRPC client",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "languagetool-org/languagetool",
+          "spdx": "LGPL-2.1",
+          "stars": 15316,
+          "language": "Java",
+          "url": "https://github.com/languagetool-org/languagetool",
+          "role": "Local-capable grammar and style checker",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "blader/humanizer",
+          "spdx": "MIT",
+          "stars": 74977,
+          "language": "Python",
+          "url": "https://github.com/blader/humanizer",
+          "role": "De-AI-slop prose refinement skill",
+          "origin": "starred-spdx-verified"
+        },
+        {
+          "repo": "teng-lin/notebooklm-py",
+          "spdx": "MIT",
+          "stars": 20433,
+          "language": "Python",
+          "url": "https://github.com/teng-lin/notebooklm-py",
+          "role": "Programmatic NotebookLM CLI/skill",
+          "origin": "starred-spdx-verified"
+        }
+      ],
+      "excluded_count": 8,
+      "excluded_candidates": [
+        {
+          "repo": "jaywcjlove/awesome-mac",
+          "spdx": "CC0-1.0",
+          "stars": 119832,
+          "url": "https://github.com/jaywcjlove/awesome-mac",
+          "decision": "excluded_spdx_firewall",
+          "reason": "CC0-1.0 public-domain dedication (non-OSI software license) \u2014 excluded."
+        },
+        {
+          "repo": "alebcay/awesome-shell",
+          "spdx": "CC0-1.0",
+          "stars": 38041,
+          "url": "https://github.com/alebcay/awesome-shell",
+          "decision": "excluded_spdx_firewall",
+          "reason": "CC0-1.0 \u2014 excluded."
+        },
+        {
+          "repo": "sindresorhus/awesome",
+          "spdx": "CC0-1.0",
+          "stars": 544935,
+          "url": "https://github.com/sindresorhus/awesome",
+          "decision": "excluded_spdx_firewall",
+          "reason": "CC0-1.0 \u2014 excluded."
+        },
+        {
+          "repo": "n8n-io/n8n",
+          "spdx": "NOASSERTION",
+          "stars": 212479,
+          "url": "https://github.com/n8n-io/n8n",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION / fair-code Sustainable Use License \u2014 excluded."
+        },
+        {
+          "repo": "oven-sh/bun",
+          "spdx": "NOASSERTION",
+          "stars": 97076,
+          "url": "https://github.com/oven-sh/bun",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded."
+        },
+        {
+          "repo": "screenpipe/screenpipe",
+          "spdx": "NOASSERTION",
+          "stars": 22603,
+          "url": "https://github.com/screenpipe/screenpipe",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded."
+        },
+        {
+          "repo": "opendatalab/MinerU",
+          "spdx": "NOASSERTION",
+          "stars": 84500,
+          "url": "https://github.com/opendatalab/MinerU",
+          "decision": "excluded_spdx_firewall",
+          "reason": "NOASSERTION on GitHub API \u2014 excluded."
+        },
+        {
+          "repo": "anthropics/claude-code",
+          "spdx": "NONE",
+          "stars": 157499,
+          "url": "https://github.com/anthropics/claude-code",
+          "decision": "excluded_spdx_firewall",
+          "reason": "No GitHub SPDX license (None) \u2014 installed as closed CLI binary, not OSI source dep."
+        }
+      ]
+    }
+  },
+  "rejected_repos": [
+    {
+      "repo": "sindresorhus/awesome",
+      "spdx": "CC0-1.0",
+      "stars": 544935,
+      "url": "https://github.com/sindresorhus/awesome",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "donnemartin/system-design-primer",
+      "spdx": "NOASSERTION",
+      "stars": 379734,
+      "url": "https://github.com/donnemartin/system-design-primer",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "awesome-selfhosted/awesome-selfhosted",
+      "spdx": "NOASSERTION",
+      "stars": 341676,
+      "url": "https://github.com/awesome-selfhosted/awesome-selfhosted",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "vinta/awesome-python",
+      "spdx": "NOASSERTION",
+      "stars": 337974,
+      "url": "https://github.com/vinta/awesome-python",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "multica-ai/andrej-karpathy-skills",
+      "spdx": "NONE",
+      "stars": 237150,
+      "url": "https://github.com/multica-ai/andrej-karpathy-skills",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "spdx": "NOASSERTION",
+      "stars": 212479,
+      "url": "https://github.com/n8n-io/n8n",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "f/prompts.chat",
+      "spdx": "NOASSERTION",
+      "stars": 178865,
+      "url": "https://github.com/f/prompts.chat",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "langgenius/dify",
+      "spdx": "NOASSERTION",
+      "stars": 162116,
+      "url": "https://github.com/langgenius/dify",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "anthropics/claude-code",
+      "spdx": "NONE",
+      "stars": 157499,
+      "url": "https://github.com/anthropics/claude-code",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "ripienaar/free-for-dev",
+      "spdx": "NONE",
+      "stars": 144426,
+      "url": "https://github.com/ripienaar/free-for-dev",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "jaywcjlove/awesome-mac",
+      "spdx": "CC0-1.0",
+      "stars": 119832,
+      "url": "https://github.com/jaywcjlove/awesome-mac",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "pytorch/pytorch",
+      "spdx": "NOASSERTION",
+      "stars": 105746,
+      "url": "https://github.com/pytorch/pytorch",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "karpathy/autoresearch",
+      "spdx": "NONE",
+      "stars": 100785,
+      "url": "https://github.com/karpathy/autoresearch",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "oven-sh/bun",
+      "spdx": "NOASSERTION",
+      "stars": 97076,
+      "url": "https://github.com/oven-sh/bun",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "modelcontextprotocol/servers",
+      "spdx": "NOASSERTION",
+      "stars": 92350,
+      "url": "https://github.com/modelcontextprotocol/servers",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "opendatalab/MinerU",
+      "spdx": "NOASSERTION",
+      "stars": 84500,
+      "url": "https://github.com/opendatalab/MinerU",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "ComposioHQ/awesome-claude-skills",
+      "spdx": "NONE",
+      "stars": 80604,
+      "url": "https://github.com/ComposioHQ/awesome-claude-skills",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "chrislgarry/Apollo-11",
+      "spdx": "NOASSERTION",
+      "stars": 76883,
+      "url": "https://github.com/chrislgarry/Apollo-11",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "openbq-org/OpenBB",
+      "spdx": "NOASSERTION",
+      "stars": 75874,
+      "url": "https://github.com/openbq-org/OpenBB",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "enaqx/awesome-react",
+      "spdx": "NONE",
+      "stars": 75443,
+      "url": "https://github.com/enaqx/awesome-react",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "code-yeongyu/oh-my-openagent",
+      "spdx": "NOASSERTION",
+      "stars": 71188,
+      "url": "https://github.com/code-yeongyu/oh-my-openagent",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "sindresorhus/awesome-nodejs",
+      "spdx": "CC0-1.0",
+      "stars": 67672,
+      "url": "https://github.com/sindresorhus/awesome-nodejs",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "bilawalsidhu/gods-eye-view",
+      "spdx": "NOASSERTION",
+      "stars": 67451,
+      "url": "https://github.com/bilawalsidhu/gods-eye-view",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "hesreallyhim/awesome-claude-code",
+      "spdx": "NOASSERTION",
+      "stars": 59050,
+      "url": "https://github.com/hesreallyhim/awesome-claude-code",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Imbad0202/academic-research-skills",
+      "spdx": "NOASSERTION",
+      "stars": 59016,
+      "url": "https://github.com/Imbad0202/academic-research-skills",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "multica-ai/multica",
+      "spdx": "NOASSERTION",
+      "stars": 58367,
+      "url": "https://github.com/multica-ai/multica",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "bigskysoftware/htmx",
+      "spdx": "NOASSERTION",
+      "stars": 49664,
+      "url": "https://github.com/bigskysoftware/htmx",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "abhigyanpatwari/GitNexus",
+      "spdx": "NOASSERTION",
+      "stars": 48986,
+      "url": "https://github.com/abhigyanpatwari/GitNexus",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "docker/awesome-compose",
+      "spdx": "CC0-1.0",
+      "stars": 46792,
+      "url": "https://github.com/docker/awesome-compose",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "llvm/llvm-project",
+      "spdx": "NOASSERTION",
+      "stars": 41648,
+      "url": "https://github.com/llvm/llvm-project",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "PostHog/posthog",
+      "spdx": "NOASSERTION",
+      "stars": 41239,
+      "url": "https://github.com/PostHog/posthog",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Tencent/WeKnora",
+      "spdx": "NOASSERTION",
+      "stars": 38445,
+      "url": "https://github.com/Tencent/WeKnora",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "alebcay/awesome-shell",
+      "spdx": "CC0-1.0",
+      "stars": 38041,
+      "url": "https://github.com/alebcay/awesome-shell",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "awesome-foss/awesome-sysadmin",
+      "spdx": "NOASSERTION",
+      "stars": 35862,
+      "url": "https://github.com/awesome-foss/awesome-sysadmin",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "vercel-labs/agent-skills",
+      "spdx": "NONE",
+      "stars": 35163,
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "mksglu/context-mode",
+      "spdx": "NOASSERTION",
+      "stars": 34598,
+      "url": "https://github.com/mksglu/context-mode",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "onyx-dot-app/onyx",
+      "spdx": "NOASSERTION",
+      "stars": 33597,
+      "url": "https://github.com/onyx-dot-app/onyx",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "numpy/numpy",
+      "spdx": "NOASSERTION",
+      "stars": 33551,
+      "url": "https://github.com/numpy/numpy",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "ankitects/anki",
+      "spdx": "NOASSERTION",
+      "stars": 33115,
+      "url": "https://github.com/ankitects/anki",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "SigNoz/signoz",
+      "spdx": "NOASSERTION",
+      "stars": 32760,
+      "url": "https://github.com/SigNoz/signoz",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "oraios/serena",
+      "spdx": "NOASSERTION",
+      "stars": 31820,
+      "url": "https://github.com/oraios/serena",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "abhisheknaiidu/awesome-github-profile-readme",
+      "spdx": "CC0-1.0",
+      "stars": 31703,
+      "url": "https://github.com/abhisheknaiidu/awesome-github-profile-readme",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "TencentCloud/TencentDB-Agent-Memory",
+      "spdx": "NOASSERTION",
+      "stars": 31262,
+      "url": "https://github.com/TencentCloud/TencentDB-Agent-Memory",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "e2b-dev/awesome-ai-agents",
+      "spdx": "NOASSERTION",
+      "stars": 31119,
+      "url": "https://github.com/e2b-dev/awesome-ai-agents",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "wilsonfreitas/awesome-quant",
+      "spdx": "NONE",
+      "stars": 30985,
+      "url": "https://github.com/wilsonfreitas/awesome-quant",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "OtterMind/Chat2DB",
+      "spdx": "NOASSERTION",
+      "stars": 28376,
+      "url": "https://github.com/OtterMind/Chat2DB",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "virattt/dexter",
+      "spdx": "NONE",
+      "stars": 28046,
+      "url": "https://github.com/virattt/dexter",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "getpaseo/paseo",
+      "spdx": "NOASSERTION",
+      "stars": 26258,
+      "url": "https://github.com/getpaseo/paseo",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "awesome-dsh-plugin/awesome-dsh-plugin",
+      "spdx": "CC0-1.0",
+      "stars": 25870,
+      "url": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin",
+      "reason": "Non-OSI-software SPDX identifier (CC0-1.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "HKUDS/AI-Trader",
+      "spdx": "NONE",
+      "stars": 23422,
+      "url": "https://github.com/HKUDS/AI-Trader",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "PrimeIntellect-ai/prime-agent",
+      "spdx": "NOASSERTION",
+      "stars": 22959,
+      "url": "https://github.com/PrimeIntellect-ai/prime-agent",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "screenpipe/screenpipe",
+      "spdx": "NOASSERTION",
+      "stars": 22603,
+      "url": "https://github.com/screenpipe/screenpipe",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "nashsu/llm_wiki",
+      "spdx": "NOASSERTION",
+      "stars": 21989,
+      "url": "https://github.com/nashsu/llm_wiki",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "catchorg/Catch2",
+      "spdx": "BSL-1.0",
+      "stars": 21638,
+      "url": "https://github.com/catchorg/Catch2",
+      "reason": "Rejected under BSL* Tier-0 SPDX firewall (BSL-1.0)."
+    },
+    {
+      "repo": "cursor/plugins",
+      "spdx": "NONE",
+      "stars": 20358,
+      "url": "https://github.com/cursor/plugins",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "architecture-decision-record/architecture-decision-record",
+      "spdx": "NOASSERTION",
+      "stars": 17552,
+      "url": "https://github.com/architecture-decision-record/architecture-decision-record",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "composio-community/awesome-codex-skills",
+      "spdx": "NONE",
+      "stars": 17465,
+      "url": "https://github.com/composio-community/awesome-codex-skills",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "paperswithbacktest/awesome-systematic-trading",
+      "spdx": "NONE",
+      "stars": 15956,
+      "url": "https://github.com/paperswithbacktest/awesome-systematic-trading",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "microsoft/pyright",
+      "spdx": "NOASSERTION",
+      "stars": 15767,
+      "url": "https://github.com/microsoft/pyright",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Open-LLM-VTuber/Open-LLM-VTuber",
+      "spdx": "NOASSERTION",
+      "stars": 15068,
+      "url": "https://github.com/Open-LLM-VTuber/Open-LLM-VTuber",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Z3Prover/z3",
+      "spdx": "NOASSERTION",
+      "stars": 13013,
+      "url": "https://github.com/Z3Prover/z3",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "StockSharp/StockSharp",
+      "spdx": "NOASSERTION",
+      "stars": 11174,
+      "url": "https://github.com/StockSharp/StockSharp",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "ykdojo/claude-code-tips",
+      "spdx": "NOASSERTION",
+      "stars": 10410,
+      "url": "https://github.com/ykdojo/claude-code-tips",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "superplanehq/superplane",
+      "spdx": "NOASSERTION",
+      "stars": 10246,
+      "url": "https://github.com/superplanehq/superplane",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "polakowo/vectorbt",
+      "spdx": "NOASSERTION",
+      "stars": 9985,
+      "url": "https://github.com/polakowo/vectorbt",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "pymc-devs/pymc",
+      "spdx": "NOASSERTION",
+      "stars": 9856,
+      "url": "https://github.com/pymc-devs/pymc",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "modelcontextprotocol/modelcontextprotocol",
+      "spdx": "NOASSERTION",
+      "stars": 9793,
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "HypothesisWorks/hypothesis",
+      "spdx": "NOASSERTION",
+      "stars": 9286,
+      "url": "https://github.com/HypothesisWorks/hypothesis",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "ranxianglei/billion-context",
+      "spdx": "NOASSERTION",
+      "stars": 8722,
+      "url": "https://github.com/ranxianglei/billion-context",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "PriorLabs/TabPFN",
+      "spdx": "Apache-2.0",
+      "stars": 8553,
+      "url": "https://github.com/PriorLabs/TabPFN",
+      "reason": "Apache-2.0 source code, but pretrained weights v2.5/v3 carry non-commercial terms (Tier-0 firewall)."
+    },
+    {
+      "repo": "trailofbits/skills",
+      "spdx": "CC-BY-SA-4.0",
+      "stars": 8489,
+      "url": "https://github.com/trailofbits/skills",
+      "reason": "Non-OSI-software SPDX identifier (CC-BY-SA-4.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "openai/plugins",
+      "spdx": "NONE",
+      "stars": 8446,
+      "url": "https://github.com/openai/plugins",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "NirDiamant/Prompt_Engineering",
+      "spdx": "NOASSERTION",
+      "stars": 7941,
+      "url": "https://github.com/NirDiamant/Prompt_Engineering",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "lballabio/QuantLib",
+      "spdx": "NOASSERTION",
+      "stars": 7815,
+      "url": "https://github.com/lballabio/QuantLib",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "NVIDIA-NeMo/Guardrails",
+      "spdx": "NOASSERTION",
+      "stars": 7607,
+      "url": "https://github.com/NVIDIA-NeMo/Guardrails",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "FlorianBruniaux/claude-code-ultimate-guide",
+      "spdx": "CC-BY-SA-4.0",
+      "stars": 7541,
+      "url": "https://github.com/FlorianBruniaux/claude-code-ultimate-guide",
+      "reason": "Non-OSI-software SPDX identifier (CC-BY-SA-4.0) rejected under strict allowlist."
+    },
+    {
+      "repo": "tradesdontlie/tradingview-mcp",
+      "spdx": "NOASSERTION",
+      "stars": 7352,
+      "url": "https://github.com/tradesdontlie/tradingview-mcp",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "tech-leads-club/agent-skills",
+      "spdx": "NOASSERTION",
+      "stars": 7230,
+      "url": "https://github.com/tech-leads-club/agent-skills",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "ricequant/rqalpha",
+      "spdx": "NOASSERTION",
+      "stars": 6906,
+      "url": "https://github.com/ricequant/rqalpha",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Tencent/LoopForge",
+      "spdx": "NOASSERTION",
+      "stars": 6175,
+      "url": "https://github.com/Tencent/LoopForge",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "0xNyk/awesome-hermes-agent",
+      "spdx": "NOASSERTION",
+      "stars": 6090,
+      "url": "https://github.com/0xNyk/awesome-hermes-agent",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Mathieu2301/TradingView-API",
+      "spdx": "NONE",
+      "stars": 5979,
+      "url": "https://github.com/Mathieu2301/TradingView-API",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "NousResearch/hermes-agent-self-evolution",
+      "spdx": "NONE",
+      "stars": 5801,
+      "url": "https://github.com/NousResearch/hermes-agent-self-evolution",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "brianpetro/obsidian-smart-connections",
+      "spdx": "NOASSERTION",
+      "stars": 5584,
+      "url": "https://github.com/brianpetro/obsidian-smart-connections",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "KnockOutEZ/wigolo",
+      "spdx": "NOASSERTION",
+      "stars": 5566,
+      "url": "https://github.com/KnockOutEZ/wigolo",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "py-why/EconML",
+      "spdx": "NOASSERTION",
+      "stars": 4865,
+      "url": "https://github.com/py-why/EconML",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "stumpy-dev/stumpy",
+      "spdx": "NOASSERTION",
+      "stars": 4176,
+      "url": "https://github.com/stumpy-dev/stumpy",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "unclebob/swarm-forge",
+      "spdx": "NONE",
+      "stars": 4129,
+      "url": "https://github.com/unclebob/swarm-forge",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "Nixtla/nixtla",
+      "spdx": "NOASSERTION",
+      "stars": 4054,
+      "url": "https://github.com/Nixtla/nixtla",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "edtechre/pybroker",
+      "spdx": "NOASSERTION",
+      "stars": 3732,
+      "url": "https://github.com/edtechre/pybroker",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "SeemSeam/claude_codex_bridge",
+      "spdx": "NOASSERTION",
+      "stars": 3637,
+      "url": "https://github.com/SeemSeam/claude_codex_bridge",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "jgravelle/jcodemunch-mcp",
+      "spdx": "NOASSERTION",
+      "stars": 2877,
+      "url": "https://github.com/jgravelle/jcodemunch-mcp",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "man-group/ArcticDB",
+      "spdx": "NOASSERTION",
+      "stars": 2672,
+      "url": "https://github.com/man-group/ArcticDB",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "composio-community/awesome-claude-plugins",
+      "spdx": "NONE",
+      "stars": 2010,
+      "url": "https://github.com/composio-community/awesome-claude-plugins",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "openai/mle-bench",
+      "spdx": "NOASSERTION",
+      "stars": 1807,
+      "url": "https://github.com/openai/mle-bench",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "bashtage/arch",
+      "spdx": "NOASSERTION",
+      "stars": 1703,
+      "url": "https://github.com/bashtage/arch",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "quemsah/awesome-claude-plugins",
+      "spdx": "NONE",
+      "stars": 1692,
+      "url": "https://github.com/quemsah/awesome-claude-plugins",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "soda-inria/tabicl",
+      "spdx": "NOASSERTION",
+      "stars": 1515,
+      "url": "https://github.com/soda-inria/tabicl",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "uwdata/mosaic",
+      "spdx": "NOASSERTION",
+      "stars": 1415,
+      "url": "https://github.com/uwdata/mosaic",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "pschanely/CrossHair",
+      "spdx": "NOASSERTION",
+      "stars": 1373,
+      "url": "https://github.com/pschanely/CrossHair",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "valeman/awesome-conformal-prediction",
+      "spdx": "NONE",
+      "stars": 1349,
+      "url": "https://github.com/valeman/awesome-conformal-prediction",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "OpenSourceRisk/Engine",
+      "spdx": "NOASSERTION",
+      "stars": 834,
+      "url": "https://github.com/OpenSourceRisk/Engine",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "optuna/optuna-dashboard",
+      "spdx": "NOASSERTION",
+      "stars": 820,
+      "url": "https://github.com/optuna/optuna-dashboard",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "Storybloq/storybloq",
+      "spdx": "NOASSERTION",
+      "stars": 790,
+      "url": "https://github.com/Storybloq/storybloq",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "finos/FDC3",
+      "spdx": "NOASSERTION",
+      "stars": 276,
+      "url": "https://github.com/finos/FDC3",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    },
+    {
+      "repo": "tn-lorenz/awesome-learnharness",
+      "spdx": "NONE",
+      "stars": 16,
+      "url": "https://github.com/tn-lorenz/awesome-learnharness",
+      "reason": "Missing SPDX license metadata (None)."
+    },
+    {
+      "repo": "gmatrunich/nautilus-alpaca",
+      "spdx": "NOASSERTION",
+      "stars": 1,
+      "url": "https://github.com/gmatrunich/nautilus-alpaca",
+      "reason": "GitHub reports NOASSERTION \u2014 fails strict OSI SPDX verification."
+    }
+  ]
+}

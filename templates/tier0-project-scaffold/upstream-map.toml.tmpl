@@ -1,0 +1,32 @@
+schema_version = "studio.upstream-map.v1"
+project_name = "{{PROJECT_NAME}}"
+overlay_id = "{{OVERLAY_ID}}"
+spdx_firewall = "OSI_APPROVED_ONLY"
+
+[policy]
+banned_packages = [
+  "yfinance",
+  "quantstats",
+  "vectorbt",
+  "backtrader",
+  "ib_async",
+  "requests",
+  "httpx",
+  "fastapi",
+  "streamlit",
+]
+
+[toolchain]
+python = "{{PYTHON_VERSION}}"
+uv = "0.13.10"
+mise = "2026.11.14"
+just = "1.59.0"
+prek = "0.5.12"
+ruff = "0.17.6"
+ast_grep = "0.51.3"
+gitleaks = "8.30.1"
+zizmor = "1.33.1"
+orca = "{{ORCA_VERSION}}"
+
+[overlay_winners]
+{{UPSTREAM_MAP_ENTRIES}}

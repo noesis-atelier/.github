@@ -1,0 +1,28 @@
+schema_version = "studio.upstream-map.v1"
+spdx_firewall = "OSI_APPROVED_ONLY"
+
+[policy]
+banned_packages = [
+  "yfinance",
+  "quantstats",
+  "vectorbt",
+  "backtrader",
+  "ib_async",
+  "requests",
+  "httpx",
+  "fastapi",
+  "streamlit",
+]
+
+[toolchain]
+uv = { repo = "https://github.com/astral-sh/uv", pin = "0.13.10", license = "Apache-2.0" }
+mise = { repo = "https://github.com/jdx/mise", pin = "2026.11.14", license = "MIT" }
+ruff = { repo = "https://github.com/astral-sh/ruff", pin = "0.17.6", license = "MIT" }
+ast_grep = { repo = "https://github.com/ast-grep/ast-grep", pin = "0.51.3", license = "MIT" }
+gitleaks = { repo = "https://github.com/gitleaks/gitleaks", pin = "8.30.1", license = "MIT" }
+zizmor = { repo = "https://github.com/zizmorcore/zizmor", pin = "1.33.1", license = "MIT" }
+trivy = { repo = "https://github.com/aquasecurity/trivy", pin = "0.76.2", license = "Apache-2.0" }
+prek = { repo = "https://github.com/j178/prek", pin = "0.5.12", license = "MIT" }
+orca = { repo = "https://github.com/stablyai/orca", pin = "1.4.281", license = "MIT" }
+codebase_memory_mcp = { repo = "https://github.com/DeusData/codebase-memory-mcp", pin = "0.12.1", license = "MIT" }
+xerj = { repo = "https://github.com/xerj-org/xerj", pin = "v1.0.0-rc.105", license = "Apache-2.0" }

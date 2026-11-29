@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""Single-command LLM-Native Tier-0 project generator & runtime worker synchronizer."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+MANIFEST_PATH = REPO_ROOT / "STUDIO_ORG_MANIFEST.json"
+OVERLAYS_PATH = REPO_ROOT / "STARRED_DOMAIN_OVERLAYS.json"
+TEMPLATE_DIR = REPO_ROOT / "templates" / "tier0-project-scaffold"
+
+OSI_ALLOWLIST = {
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "ISC",
+    "MPL-2.0",
+    "NCSA",
+    "GPL-3.0",
+    "AGPL-3.0",
+    "LGPL-2.1",
+    "LGPL-3.0",
+}
+
+EFFORT_TO_OPENCODE_STEPS = {"low": 15, "medium": 25, "high": 30, "xhigh": 40}
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    """Load a UTF-8 JSON file into a dictionary."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def parse_agent_frontmatter(raw: str) -> tuple[dict[str, Any], str]:
+    """Parse minimal YAML frontmatter from a canonical .claude/agents/*.md file."""
+    lines = raw.splitlines()
+    if len(lines) < 3 or lines[0].strip() != "---":
+        raise ValueError("Canonical agent file must start with YAML frontmatter '---'")
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        raise ValueError("Unterminated YAML frontmatter in agent file")
+
+    meta: dict[str, Any] = {}
+    for line in lines[1:end_idx]:
+        if ":" not in line:
+            continue
+        key, val = line.split(":", 1)
+        k = key.strip()
+        v = val.strip()
+        if v.startswith("[") and v.endswith("]"):
+            inner = v[1:-1].strip()
+            meta[k] = [item.strip() for item in inner.split(",") if item.strip()] if inner else []
+        elif v.isdigit():
+            meta[k] = int(v)
+        else:
+            meta[k] = v
+    body = "\n".join(lines[end_idx + 1 :]).strip()
+    return meta, body
+
+
+def _codex_toml_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _omp_tools_from_claude(tools_raw: str) -> list[str]:
+    tool_set = {t.strip() for t in tools_raw.split(",") if t.strip()}
+    if "Bash" in tool_set or "Edit" in tool_set or "Write" in tool_set:
+        return ["read", "find", "grep", "glob", "edit", "write", "bash"]
+    return ["read", "find", "grep", "glob"]
+
+
+def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> list[str]:
+    """Generate 4-runtime worker parity & 6/6 stdio MCP configs from .claude/agents/*.md."""
+    claude_agents_dir = target_dir / ".claude" / "agents"
+    if not claude_agents_dir.is_dir():
+        raise FileNotFoundError(f"Missing canonical .claude/agents directory in {target_dir}")
+
+    agent_files = sorted(claude_agents_dir.glob("*.md"))
+    if not agent_files:
+        raise ValueError(f"No canonical agent markdown files found in {claude_agents_dir}")
+
+    codex_agents_dir = target_dir / ".codex" / "agents"
+    omp_agents_dir = target_dir / ".omp" / "agents"
+    codex_agents_dir.mkdir(parents=True, exist_ok=True)
+    omp_agents_dir.mkdir(parents=True, exist_ok=True)
+
+    canonical_servers: dict[str, Any] = manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"]
+    opencode_agents: dict[str, Any] = {}
+    synced_roles: list[str] = []
+
+    for agent_path in agent_files:
+        meta, body = parse_agent_frontmatter(agent_path.read_text(encoding="utf-8"))
+        role = str(meta.get("name") or agent_path.stem)
+        desc = str(meta.get("description") or f"Tier-0 {role} worker")
+        effort = str(meta.get("effort") or "high")
+        max_turns = int(meta.get("maxTurns") or EFFORT_TO_OPENCODE_STEPS.get(effort, 30))
+        tools_raw = str(meta.get("tools") or "Read, Grep, Glob")
+        synced_roles.append(role)
+
+        # 1. Codex agent TOML
+        codex_hdr = (
+            f"# Generated from .claude/agents/{agent_path.name} by scaffold_tier0_repo.py --sync-workers."
+        )
+        codex_toml = "\n".join(
+            [
+                codex_hdr,
+                f'name = "{_codex_toml_escape(role)}"',
+                f'description = "{_codex_toml_escape(desc)}"',
+                'model = "gpt-6.2-astra"',
+                f'model_reasoning_effort = "{effort}"',
+                'developer_instructions = """',
+                "Follow canonical AGENTS.md.",
+                body,
+                '"""',
+                "",
+            ]
+        )
+        (codex_agents_dir / f"{role}.toml").write_text(codex_toml, encoding="utf-8")
+
+        # 2. OMP agent Markdown
+        omp_tools = _omp_tools_from_claude(tools_raw)
+        omp_hdr = (
+            f"<!-- Generated from .claude/agents/{agent_path.name} "
+            "by scaffold_tier0_repo.py --sync-workers. -->"
+        )
+        omp_lines = [
+            "---",
+            f"name: {role}",
+            f'description: "{_codex_toml_escape(desc)}"',
+            "tools:",
+            *[f"  - {t}" for t in omp_tools],
+            f"thinkingLevel: {effort}",
+            "---",
+            "",
+            omp_hdr,
+            "",
+            "Follow canonical `AGENTS.md`.",
+            "",
+            body,
+            "",
+        ]
+        (omp_agents_dir / f"{role}.md").write_text("\n".join(omp_lines), encoding="utf-8")
+
+        # 3. OpenCode V2 agent entry
+        is_readonly = "Bash" not in {t.strip() for t in tools_raw.split(",")}
+        perms = (
+            [
+                {"action": "*", "resource": "*", "effect": "deny"},
+                {"action": "read", "resource": "*", "effect": "allow"},
+                {"action": "glob", "resource": "*", "effect": "allow"},
+                {"action": "grep", "resource": "*", "effect": "allow"},
+                {"action": "read", "resource": "*.env", "effect": "deny"},
+                {"action": "read", "resource": "*.env.*", "effect": "deny"},
+            ]
+            if is_readonly
+            else [
+                {"action": "subagent", "resource": "*", "effect": "deny"},
+                {"action": "read", "resource": "*.env", "effect": "deny"},
+                {"action": "read", "resource": "*.env.*", "effect": "deny"},
+            ]
+        )
+        opencode_agents[role] = {
+            "description": desc,
+            "mode": "subagent",
+            "steps": max_turns,
+            "system": f"Follow canonical AGENTS.md.\n{body}",
+            "permissions": perms,
+        }
+
+    # 6/6 stdio MCP parity configs (zero .omp/mcp.json)
+    _write_mcp_configs(target_dir, canonical_servers, opencode_agents)
+    return synced_roles
+
+
+def _write_mcp_configs(
+    target_dir: Path,
+    canonical_servers: dict[str, Any],
+    opencode_agents: dict[str, Any],
+) -> None:
+    """Write all 6 stdio MCP configs cleanly with zero global leaks."""
+    # 1. .mcp.json & 6. .pi/mcp.json
+    mcp_payload = {"mcpServers": canonical_servers}
+    (target_dir / ".mcp.json").write_text(json.dumps(mcp_payload, indent=2) + "\n", encoding="utf-8")
+    (target_dir / ".pi").mkdir(parents=True, exist_ok=True)
+    (target_dir / ".pi" / "mcp.json").write_text(json.dumps(mcp_payload, indent=2) + "\n", encoding="utf-8")
+
+    # 2. .claude/settings.json
+    claude_dir = target_dir / ".claude"
+    claude_dir.mkdir(parents=True, exist_ok=True)
+    claude_settings = {
+        "teammateMode": "in-process",
+        "enabledMcpjsonServers": list(canonical_servers.keys()),
+        "env": {
+            "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+            "XERJ_URL": "http://127.0.0.1:9200",
+            "XERJ_DISABLE_FEEDBACK": "true",
+        },
+        "mcpServers": canonical_servers,
+        "permissions": {
+            "deny": [
+                "Edit(~/Documents/upstream/**)",
+                "Read(~/Documents/upstream/**)",
+                "Read(.env)",
+                "Read(**/.env)",
+                "Read(**/.env.*)",
+                "Bash(*git*push*--force*)",
+                "Bash(*git*push* -f*)",
+                "Bash(*--no-verify*)",
+            ]
+        },
+    }
+    (claude_dir / "settings.json").write_text(json.dumps(claude_settings, indent=2) + "\n", encoding="utf-8")
+
+    # 3. .codex/config.toml
+    codex_dir = target_dir / ".codex"
+    codex_dir.mkdir(parents=True, exist_ok=True)
+    codex_lines = [
+        "# Project-level OpenAI Codex CLI configuration",
+        'model = "gpt-6.2-astra"',
+        'model_reasoning_effort = "xhigh"',
+        'sandbox_mode = "workspace-write"',
+        "",
+        "[features]",
+        "fast_mode = true",
+        "multi_agent_v2 = true",
+        "memories = true",
+        "",
+    ]
+    for srv_name, srv_cfg in canonical_servers.items():
+        args_toml = ", ".join(f'"{a}"' for a in srv_cfg.get("args", []))
+        codex_lines.extend(
+            [
+                f"[mcp_servers.{srv_name}]",
+                f'command = "{srv_cfg["command"]}"',
+                f"args = [{args_toml}]",
+                "",
+            ]
+        )
+        if srv_cfg.get("env"):
+            codex_lines.append(f"[mcp_servers.{srv_name}.env]")
+            for ek, ev in srv_cfg["env"].items():
+                codex_lines.append(f'{ek} = "{ev}"')
+            codex_lines.append("")
+    (codex_dir / "config.toml").write_text("\n".join(codex_lines), encoding="utf-8")
+
+    # 4. .gemini/settings.json
+    gemini_dir = target_dir / ".gemini"
+    gemini_dir.mkdir(parents=True, exist_ok=True)
+    gemini_servers = {
+        name: {k: v for k, v in cfg.items() if k != "type"} for name, cfg in canonical_servers.items()
+    }
+    gemini_settings = {
+        "context": {"fileName": ["AGENTS.md", "GEMINI.md"]},
+        "mcpServers": gemini_servers,
+    }
+    (gemini_dir / "settings.json").write_text(json.dumps(gemini_settings, indent=2) + "\n", encoding="utf-8")
+
+    # 5. opencode.json (OpenCode V2 schema)
+    oc_servers = {}
+    for srv_name, srv_cfg in canonical_servers.items():
+        entry: dict[str, Any] = {
+            "type": "local",
+            "command": [srv_cfg["command"], *srv_cfg.get("args", [])],
+            "disabled": False,
+        }
+        if srv_cfg.get("env"):
+            entry["environment"] = srv_cfg["env"]
+        oc_servers[srv_name] = entry
+
+    opencode_payload = {
+        "$schema": "https://opencode.ai/config.json",
+        "model": {"providerID": "omniroute", "model": "auto/best-coding"},
+        "plugins": [],
+        "agents": opencode_agents,
+        "mcp": {"servers": oc_servers},
+        "permissions": [
+            {"action": "*", "resource": "*", "effect": "allow"},
+            {"action": "*", "resource": ".env", "effect": "deny"},
+            {"action": "*", "resource": ".env.*", "effect": "deny"},
+            {"action": "*", "resource": "**/.env", "effect": "deny"},
+            {"action": "*", "resource": "**/.env.*", "effect": "deny"},
+            {"action": "*", "resource": "**/Documents/upstream/**", "effect": "deny"},
+        ],
+    }
+    (target_dir / "opencode.json").write_text(json.dumps(opencode_payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _slug_to_ident(slug: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_]", "_", slug.replace("-", "_")).lower()
+
+
+def _render_template(raw: str, replacements: dict[str, str]) -> str:
+    out = raw
+    for key, value in replacements.items():
+        out = out.replace(f"{{{{{key}}}}}", value)
+    return out
+
+
+def scaffold_project(
+    name: str,
+    overlay_id: str,
+    output_dir: Path,
+    org_slug: str = "<new-org>",
+    overwrite: bool = False,
+    git_init: bool = False,
+) -> Path:
+    """Generate a complete Tier-0 compliant project repository for the selected overlay."""
+    output_dir = output_dir.resolve()
+    manifest = load_json(MANIFEST_PATH)
+    overlays = load_json(OVERLAYS_PATH)
+    if overlay_id not in overlays["overlays"]:
+        valid = ", ".join(sorted(overlays["overlays"].keys()))
+        raise ValueError(f"Unknown overlay '{overlay_id}'. Valid overlays: {valid}")
+
+    if output_dir.exists() and any(output_dir.iterdir()):
+        if not overwrite:
+            raise FileExistsError(f"Target directory already exists and is non-empty: {output_dir}")
+        shutil.rmtree(output_dir)
+
+    overlay = overlays["overlays"][overlay_id]
+    winners = overlay["winners"]
+    python_ver = overlay["runtime_profile"]["python_version"]
+    mcp_servers = overlay["runtime_profile"]["mcp_servers"]
+    orca_ver = manifest["tier0_foundation_rule"]["orca_version_pin"]
+    today = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    now_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    table_rows = "\n".join(
+        (
+            f"| `{w['repo']}` | `{w['spdx']}` | {w['url']} | "
+            f"{w['language']} | {w['stars']:,} | {w['role']} | {w['origin']} |"
+        )
+        for w in winners
+    )
+    map_entries = "\n".join(
+        (
+            f"{_slug_to_ident(w['repo'].split('/')[-1])} = "
+            f'{{ repo = "{w["url"]}", spdx = "{w["spdx"]}", stars = {w["stars"]} }}'
+        )
+        for w in winners
+    )
+
+    replacements = {
+        "PROJECT_NAME": name,
+        "OVERLAY_ID": overlay_id,
+        "OVERLAY_TITLE": overlay["title"],
+        "PYTHON_VERSION": python_ver,
+        "ORG_SLUG": org_slug,
+        "ORCA_VERSION": orca_ver,
+        "MCP_LIST": ", ".join(mcp_servers),
+        "UPSTREAM_TABLE_ROWS": table_rows,
+        "UPSTREAM_MAP_ENTRIES": map_entries,
+        "GENERATED_DATE": today,
+        "GENERATED_AT_UTC": now_utc,
+    }
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Render templates/tier0-project-scaffold/**/*.tmpl
+    pkg_name = _slug_to_ident(name)
+    for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
+        rel = tmpl_path.relative_to(TEMPLATE_DIR)
+        rel_str = rel.as_posix()[:-5]  # strip .tmpl
+        if rel_str == "src/__init__.py":
+            dest = output_dir / "src" / pkg_name / "__init__.py"
+        else:
+            dest = output_dir / rel_str
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        rendered = _render_template(tmpl_path.read_text(encoding="utf-8"), replacements)
+        dest.write_text(rendered, encoding="utf-8")
+        if dest.suffix == ".sh":
+            os.chmod(dest, 0o755)
+
+    # Copy shared Tier-0 policy files & canonical Claude agent definitions
+    for shared_rel in ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]:
+        src = REPO_ROOT / shared_rel
+        dst = output_dir / shared_rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+
+    claude_agents_dst = output_dir / ".claude" / "agents"
+    claude_agents_dst.mkdir(parents=True, exist_ok=True)
+    for agent_md in sorted((REPO_ROOT / ".claude" / "agents").glob("*.md")):
+        shutil.copy2(agent_md, claude_agents_dst / agent_md.name)
+
+    # Symlink GEMINI.md -> AGENTS.md
+    gemini_link = output_dir / "GEMINI.md"
+    if not gemini_link.exists():
+        gemini_link.symlink_to("AGENTS.md")
+
+    # Generate 4/4 runtime workers + 6/6 stdio MCP parity configs
+    sync_runtime_workers_and_mcp(output_dir, manifest)
+
+    if git_init:
+        subprocess.run(["git", "-C", str(output_dir), "init", "-b", "main"], check=True, capture_output=True)
+
+    return output_dir
+
+
+def validate_manifest_and_repo(repo_dir: Path) -> None:
+    """Validate STUDIO_ORG_MANIFEST.json, STARRED_DOMAIN_OVERLAYS.json, and repo invariants."""
+    manifest = load_json(MANIFEST_PATH)
+    overlays = load_json(OVERLAYS_PATH)
+
+    assert manifest["architecture_model"]["adr"] == "ADR-0001"
+    expected_overlays = set(manifest["architecture_model"]["tier_2_private_domain_vault"]["domain_overlays"])
+    assert expected_overlays == set(overlays["overlays"].keys())
+    assert overlays["audit_summary"]["total_starred"] == 644
+
+    for oid, ov in overlays["overlays"].items():
+        assert ov["winner_count"] > 0, f"Overlay {oid} has no winners"
+        for winner in ov["winners"]:
+            assert winner["spdx"] in OSI_ALLOWLIST, f"Non-OSI winner {winner['repo']}: {winner['spdx']}"
+
+    agents_md = repo_dir / "AGENTS.md"
+    assert agents_md.is_file(), "Missing AGENTS.md"
+    assert agents_md.stat().st_size <= manifest["tier0_foundation_rule"]["agents_md_max_bytes"]
+    assert (repo_dir / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
+    assert (repo_dir / "GEMINI.md").exists()
+
+    for banned_rel in manifest["tier0_foundation_rule"]["banned_in_repo_artifacts"]:
+        assert not (repo_dir / banned_rel).exists(), f"Banned repo artifact found: {banned_rel}"
+
+    # Verify 6/6 MCP parity
+    for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
+        assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
+    codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
+    opencode_json = load_json(repo_dir / "opencode.json")
+    expected_servers = set(manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"].keys())
+    assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers
+    assert set(opencode_json.get("mcp", {}).get("servers", {}).keys()) == expected_servers
+
+    # Verify 4/4 runtime worker parity
+    claude_roles = {p.stem for p in (repo_dir / ".claude" / "agents").glob("*.md")}
+    codex_roles = {p.stem for p in (repo_dir / ".codex" / "agents").glob("*.toml")}
+    omp_roles = {p.stem for p in (repo_dir / ".omp" / "agents").glob("*.md")}
+    oc_roles = set(opencode_json.get("agents", {}).keys())
+    assert claude_roles == codex_roles == omp_roles == oc_roles
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for Tier-0 repo scaffolding, worker sync, and manifest validation."""
+    parser = argparse.ArgumentParser(description="Studio Org Tier-0 LLM-Native Project Scaffold & Validator")
+    parser.add_argument("--name", help="New repository name to scaffold")
+    parser.add_argument(
+        "--overlay",
+        choices=[
+            "illustration-learning",
+            "touchdesigner-creative-av",
+            "compounding-research",
+            "personal-utilities",
+        ],
+        help="SPDX-OSI domain overlay for the scaffolded repository",
+    )
+    parser.add_argument("--output", type=Path, help="Output directory for scaffolded repository")
+    parser.add_argument("--org-slug", default="<new-org>", help="Target GitHub organization slug")
+    parser.add_argument("--overwrite", action="store_true", help="Replace non-empty output directory")
+    parser.add_argument("--git-init", action="store_true", help="Initialize git repository on main")
+    parser.add_argument(
+        "--sync-workers", type=Path, help="Regenerate 4-runtime workers & 6/6 MCP configs in target dir"
+    )
+    parser.add_argument(
+        "--validate-manifest", action="store_true", help="Validate org manifest, overlays, and control plane"
+    )
+    args = parser.parse_args(argv)
+
+    if args.sync_workers:
+        manifest = load_json(MANIFEST_PATH)
+        roles = sync_runtime_workers_and_mcp(args.sync_workers.resolve(), manifest)
+        print(f"SYNC_WORKERS_OK roles={len(roles)} ({', '.join(roles)})")
+        return 0
+
+    if args.validate_manifest:
+        validate_manifest_and_repo(REPO_ROOT)
+        print("VALIDATE_MANIFEST_OK=1")
+        return 0
+
+    if args.name and args.overlay and args.output:
+        out = scaffold_project(
+            name=args.name,
+            overlay_id=args.overlay,
+            output_dir=args.output.resolve(),
+            org_slug=args.org_slug,
+            overwrite=args.overwrite,
+            git_init=args.git_init,
+        )
+        print(f"SCAFFOLD_OK path={out} overlay={args.overlay}")
+        return 0
+
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

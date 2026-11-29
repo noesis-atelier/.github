@@ -1,0 +1,77 @@
+# Tier-0 SOTA Reusable Python Gate (40-char SHA-pinned, least-privilege).
+name: _tier0-python-gate
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: "Python version for uv/setup-python"
+        required: false
+        type: string
+        default: "3.13"
+      uv-version:
+        description: "Pinned uv CLI version"
+        required: false
+        type: string
+        default: "0.13.10"
+      run-uv-sync:
+        description: "Whether to run uv sync --frozen when uv.lock exists"
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  python-quality-and-ast:
+    name: Python Quality, AST & Unit Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ inputs.uv-version }}
+          enable-cache: false
+
+      - name: Sync project environment if enabled
+        if: ${{ inputs.run-uv-sync }}
+        run: uv sync --frozen --no-progress
+
+      - name: Run ruff, ast-grep, and unittest gates
+        env:
+          RUN_UV_SYNC: ${{ inputs.run-uv-sync }}
+        run: |
+          set -euo pipefail
+          if [ "$RUN_UV_SYNC" = "true" ]; then
+            uv run --no-sync ruff check .
+            uv run --no-sync ruff format --check .
+            if [ -f sgconfig.yml ]; then
+              uv run --no-sync ast-grep scan --config sgconfig.yml
+            fi
+            uv run --no-sync python -m unittest discover -s tests -v
+          else
+            uvx ruff==0.17.6 check .
+            uvx ruff==0.17.6 format --check .
+            if [ -f sgconfig.yml ]; then
+              uvx --from ast-grep-cli==0.51.3 ast-grep scan --config sgconfig.yml
+            fi
+            python3 -m unittest discover -s tests -v
+          fi

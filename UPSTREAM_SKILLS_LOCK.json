@@ -1,0 +1,17 @@
+{
+  "schema": "tier0.upstream-skills-lock.v1",
+  "generated_at_utc": "2026-11-29T21:30:00Z",
+  "policy": "UPSTREAM_FIRST_ZERO_OVERLAP_SKILLS",
+  "global_inherited_skills": [
+    "security-audit",
+    "systematic-debugging",
+    "test-driven-development",
+    "verification-before-completion",
+    "requesting-code-review",
+    "receiving-code-review",
+    "orca-cli",
+    "orchestration"
+  ],
+  "skills_count": 0,
+  "skills": []
+}

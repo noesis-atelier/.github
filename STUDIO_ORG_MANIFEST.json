@@ -1,0 +1,138 @@
+{
+  "schema_version": "studio.org-manifest.v1",
+  "generated_date": "2026-11-29",
+  "org_slug_placeholder": "<new-org>",
+  "staging_repo_name": "studio-org-dot-github",
+  "target_repo_name": ".github",
+  "architecture_model": {
+    "adr": "ADR-0001",
+    "model_name": "Two-Tier Hybrid Public-CI & Private-Vault Org Boundary",
+    "tier_1_public_open_core": {
+      "visibility": "PUBLIC",
+      "github_actions_policy": "unlimited_free_minutes",
+      "sha_pinning_required": true,
+      "protect_main_ruleset": true,
+      "contents_policy": "Zero secrets, zero local machine home paths, zero private account IDs, reusable 40-char SHA-pinned workflows, MADR 4.0 governance, SPDX-OSI overlays, and LLM-native scaffold generator.",
+      "repositories": [
+        "<new-org>/.github"
+      ]
+    },
+    "tier_2_private_domain_vault": {
+      "visibility": "PRIVATE",
+      "github_actions_policy": "zero_private_minutes_burn_local_prek_gates",
+      "local_gates": [
+        "just check",
+        "prek run --all-files",
+        "ruff check .",
+        "ast-grep scan --config sgconfig.yml",
+        "gitleaks dir --redact .",
+        "zizmor --strict-collection --offline .github/workflows/"
+      ],
+      "domain_overlays": [
+        "illustration-learning",
+        "touchdesigner-creative-av",
+        "compounding-research",
+        "personal-utilities"
+      ]
+    }
+  },
+  "tier0_foundation_rule": {
+    "name": "LLM-Native Seamless Advanced Workflow Foundation Rule",
+    "single_instruction_source": "AGENTS.md",
+    "agents_md_max_bytes": 20000,
+    "claude_md_pointer": "@AGENTS.md",
+    "gemini_context_file": "GEMINI.md",
+    "upstream_register": "UPSTREAM.md",
+    "upstream_map": "upstream-map.toml",
+    "skills_lock_file": "UPSTREAM_SKILLS_LOCK.json",
+    "toolchain_manifest": "mise.toml",
+    "task_runner": "justfile",
+    "pre_commit_config": ".pre-commit-config.yaml",
+    "ast_grep_rules": "rules/zero_self_invention.yml",
+    "gitleaks_config": ".gitleaks.toml",
+    "orca_config": "orca.yaml",
+    "orca_version_pin": "1.4.281",
+    "adr_catalog": "docs/adr/CATALOG.md",
+    "adr_standard": "MADR 4.0",
+    "runtime_workers": {
+      "source_dir": ".claude/agents",
+      "generated_targets": [
+        ".codex/agents",
+        ".omp/agents",
+        "opencode.json"
+      ],
+      "parity_required": "4/4"
+    },
+    "mcp_parity": {
+      "transport": "stdio",
+      "zero_global_leaks": true,
+      "parity_count": "6/6",
+      "configs": [
+        ".mcp.json",
+        ".claude/settings.json",
+        ".codex/config.toml",
+        ".gemini/settings.json",
+        "opencode.json",
+        ".pi/mcp.json"
+      ],
+      "canonical_servers": {
+        "codebase-memory": {
+          "type": "stdio",
+          "command": "codebase-memory-mcp",
+          "args": []
+        },
+        "xerj": {
+          "type": "stdio",
+          "command": "xerj",
+          "args": [
+            "mcp"
+          ],
+          "env": {
+            "XERJ_URL": "http://127.0.0.1:9200",
+            "XERJ_DISABLE_FEEDBACK": "true"
+          }
+        }
+      }
+    },
+    "banned_in_repo_artifacts": [
+      ".codex/hooks.json",
+      ".claude/CLAUDE.md",
+      ".claude/rules",
+      ".omp/hooks",
+      ".omp/hooks.json",
+      ".omp/mcp.json",
+      ".omc"
+    ]
+  },
+  "pinned_toolchain": {
+    "uv": "0.13.10",
+    "mise": "2026.11.14",
+    "just": "1.59.0",
+    "prek": "0.5.12",
+    "ruff": "0.17.6",
+    "ty": "0.0.113",
+    "ast-grep": "0.51.3",
+    "gitleaks": "8.30.1",
+    "zizmor": "1.33.1",
+    "trivy": "0.76.2",
+    "syft": "1.57.2",
+    "shellcheck": "0.11.0",
+    "orca": "1.4.281",
+    "agy": "1.5.20",
+    "claude": "2.1.332",
+    "codex": "0.172.0",
+    "gemini": "0.71.1",
+    "opencode": "2.4.2",
+    "pi": "1.7.0",
+    "omp": "19.3.0",
+    "codebase-memory-mcp": "0.12.1",
+    "xerj": "v1.0.0-rc.105"
+  },
+  "reusable_workflows": [
+    ".github/workflows/_tier0-python-gate.yml",
+    ".github/workflows/_tier0-web-creative-gate.yml",
+    ".github/workflows/_tier0-security-gate.yml",
+    ".github/workflows/ci.yml"
+  ],
+  "starred_overlays_manifest": "STARRED_DOMAIN_OVERLAYS.json"
+}

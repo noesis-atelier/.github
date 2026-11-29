@@ -1,0 +1,58 @@
+"""Smoke tests verifying Tier-0 LLM-Native scaffold invariants."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import tomllib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class TestTier0FoundationSmoke(unittest.TestCase):
+    def test_aaif_and_pointers(self) -> None:
+        agents = ROOT / "AGENTS.md"
+        self.assertTrue(agents.is_file())
+        self.assertLessEqual(agents.stat().st_size, 20000)
+        claude = ROOT / "CLAUDE.md"
+        self.assertTrue(claude.read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"))
+        self.assertTrue((ROOT / "GEMINI.md").exists())
+        self.assertTrue((ROOT / "UPSTREAM.md").is_file())
+        self.assertTrue((ROOT / "docs" / "adr" / "CATALOG.md").is_file())
+
+    def test_zero_banned_hooks(self) -> None:
+        banned = [".codex/hooks.json", ".claude/CLAUDE.md", ".claude/rules", ".omp/mcp.json", ".omc"]
+        for rel in banned:
+            self.assertFalse((ROOT / rel).exists(), f"Banned artifact present: {rel}")
+
+    def test_six_way_mcp_parity_and_workers(self) -> None:
+        configs = [
+            ".mcp.json",
+            ".claude/settings.json",
+            ".codex/config.toml",
+            ".gemini/settings.json",
+            "opencode.json",
+            ".pi/mcp.json",
+        ]
+        for rel in configs:
+            self.assertTrue((ROOT / rel).is_file(), f"Missing MCP config: {rel}")
+
+        codex_data = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
+        codex_servers = set(codex_data.get("mcp_servers", {}).keys())
+        opencode_data = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
+        opencode_servers = set(opencode_data.get("mcp", {}).get("servers", {}).keys())
+        self.assertEqual(codex_servers, opencode_servers)
+
+        claude_roles = {p.stem for p in (ROOT / ".claude" / "agents").glob("*.md")}
+        codex_roles = {p.stem for p in (ROOT / ".codex" / "agents").glob("*.toml")}
+        omp_roles = {p.stem for p in (ROOT / ".omp" / "agents").glob("*.md")}
+        opencode_roles = set(opencode_data.get("agents", {}).keys())
+        self.assertTrue(claude_roles)
+        self.assertEqual(claude_roles, codex_roles)
+        self.assertEqual(claude_roles, omp_roles)
+        self.assertEqual(claude_roles, opencode_roles)
+
+
+if __name__ == "__main__":
+    unittest.main()

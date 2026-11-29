@@ -1,0 +1,21 @@
+[project]
+name = "studio-org-dot-github"
+version = "0.1.0"
+description = "Two-Tier Hybrid <new-org>/.github control plane, SPDX-OSI starred domain overlays, and LLM-native Tier-0 project scaffold."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ruff==0.17.6",
+  "ast-grep-cli==0.51.3",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

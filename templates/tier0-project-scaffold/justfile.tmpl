@@ -1,0 +1,28 @@
+# {{PROJECT_NAME}} ({{OVERLAY_ID}}) — Declarative Task Runner (`just`)
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+lint:
+    ruff check .
+
+fmt:
+    ruff format src tests
+
+fmt-check:
+    ruff format --check src tests
+
+ast:
+    ast-grep scan --config sgconfig.yml
+
+zizmor:
+    zizmor --strict-collection --offline .github/workflows/
+
+gitleaks:
+    gitleaks dir --redact .
+
+test:
+    python3 -m unittest discover -s tests -v
+
+check: lint fmt-check ast zizmor gitleaks test

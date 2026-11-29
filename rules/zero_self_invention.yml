@@ -1,0 +1,73 @@
+id: no-banned-library-import
+language: python
+severity: error
+message: Banned/self-built or non-Tier-0 library import prohibited under Tier-0 Upstream-Only Charter.
+rule:
+  any:
+    - { kind: import_statement, regex: '\b(?:yfinance|backtrader|backtesting|mlfinlab|tcapy|vollib|py_vollib|abides|tradingview_ta|pandas_datareader|talib|vectorbt|zipline|pypfopt|pyportfolioopt|riskfolio|alphalens|wandb|clearml|neptune|prefect|deepeval|streamlit|finrl|fingpt|rdagent|rd_agent|mkdocs|sktime|freqtrade|ccxt|hummingbot|jesse|pybroker|quantstats)\b' }
+    - { kind: import_from_statement, regex: '^from\s+(?:yfinance|backtrader|backtesting|mlfinlab|tcapy|vollib|py_vollib|abides|tradingview_ta|pandas_datareader|talib|vectorbt|zipline|pypfopt|pyportfolioopt|riskfolio|alphalens|wandb|clearml|neptune|prefect|deepeval|streamlit|finrl|fingpt|rdagent|rd_agent|mkdocs|sktime|freqtrade|ccxt|hummingbot|jesse|pybroker|quantstats)\b' }
+files: [src/**/*.py, scripts/**/*.py]
+---
+id: no-custom-dashboard-server
+language: python
+severity: error
+message: Hand-written custom web/HTML dashboard server prohibited; use official upstream portals.
+rule:
+  any:
+    - { kind: import_statement, regex: '\b(?:fastapi|starlette|flask|dash|gradio|nicegui|panel|bokeh|uvicorn|quart|sanic|tornado|http\.server)\b' }
+    - { kind: import_from_statement, regex: '^from\s+(?:fastapi|starlette|flask|dash|gradio|nicegui|panel|bokeh|uvicorn|quart|sanic|tornado|http\.server)\b|^from\s+http\s+import\s+.*\bserver\b' }
+    - { kind: identifier, regex: '^(?:HTTPServer|ThreadingHTTPServer|BaseHTTPRequestHandler|SimpleHTTPRequestHandler|HTMLResponse)$' }
+files: [src/**/*.py, scripts/**/*.py]
+---
+id: no-raw-http-broker-polling
+language: python
+severity: error
+message: Raw HTTP polling (requests/httpx/aiohttp/ib_async) prohibited; use official typed SDKs/CLIs.
+rule:
+  any:
+    - { kind: import_statement, regex: '\b(?:requests|httpx|aiohttp|ib_async)\b' }
+    - { kind: import_from_statement, regex: '^from\s+(?:requests|httpx|aiohttp|ib_async)\b' }
+files: [src/**/*.py, scripts/**/*.py]
+---
+id: no-nonliteral-dynamic-import
+language: python
+severity: error
+message: Non-literal dynamic import prohibited under Tier-0 Upstream-Only Charter.
+rule:
+  any:
+    - pattern: importlib.import_module($MOD)
+    - pattern: __import__($MOD)
+constraints:
+  MOD:
+    not:
+      kind: string
+files: [src/**/*.py, scripts/**/*.py]
+---
+id: no-live-broker-ports
+language: python
+severity: error
+message: Hard-refused live broker endpoint or live port (4001/7496/8798/8796) prohibited.
+rule:
+  any:
+    - { kind: string_content, regex: '(?i)(?:^|//|[^a-z0-9.-])api\.alpaca\.markets' }
+    - { kind: string_content, regex: '(?i)(?:(?:https?|wss?|tcp)://[^\s"''`]*?:|(?:[A-Za-z0-9.-]+|\[[0-9a-fA-F:]+\]):|^:|--port=)(?:4001|7496|8798|8796)\b' }
+files: [src/**/*.py, scripts/**/*.py]
+---
+id: no-hardcoded-home-path-python
+language: python
+severity: error
+message: Hardcoded local user home path prohibited; use Path.home() or $HOME.
+rule:
+  kind: string_content
+  regex: '(?:/[Uu]sers/|/home/|[A-Za-z]:[/\\][Uu]sers[/\\])[A-Za-z0-9._-]+[/\\]'
+files: [src/**/*.py, scripts/**/*.py, tests/**/*.py]
+---
+id: no-exec-eval-sink
+language: python
+severity: error
+message: Dynamic exec()/eval() prohibited under Tier-0 security gate.
+rule:
+  any:
+    - pattern: exec($$$)
+    - pattern: eval($$$)
+files: [src/**/*.py, scripts/**/*.py]

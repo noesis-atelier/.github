@@ -1,0 +1,29 @@
+title = "studio-org Tier-0 gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "tier0-hardcoded-home-path"
+description = "Disallow hardcoded local home directory paths under Tier-0 privacy rules."
+regex = '''(?:/[Uu]sers/|/home/|/mnt/[A-Za-z]/[Uu]sers/|[A-Za-z]:[/\\][Uu]sers[/\\])([A-Za-z0-9._-]+)[/\\]'''
+secretGroup = 1
+tags = ["tier0", "privacy", "path-leak"]
+
+[[rules.allowlists]]
+paths = [
+  '''(?:^|/)\.gitleaks\.toml$''',
+  '''(?:^|/)rules/zero_self_invention\.yml$''',
+]
+
+[allowlist]
+description = "Exclude local virtualenvs and build/test caches."
+paths = [
+  '''(?:^|/)\.venv/''',
+  '''(?:^|/)__pycache__/''',
+  '''\.pyc$''',
+  '''(?:^|/)\.pytest_cache/''',
+  '''(?:^|/)\.ruff_cache/''',
+  '''(?:^|/)\.cache/''',
+  '''(?:^|/)site/''',
+]

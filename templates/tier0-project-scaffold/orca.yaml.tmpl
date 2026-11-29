@@ -1,0 +1,5 @@
+# Official Stably AI Orca workspace configuration (pinned against Orca {{ORCA_VERSION}})
+setupAgentStartupPolicy: wait-for-setup
+scripts:
+  setup: bash scripts/bootstrap_env.sh
+  archive: bash scripts/archive_worktree_env.sh
