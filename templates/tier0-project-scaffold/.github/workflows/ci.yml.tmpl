@@ -15,7 +15,7 @@ permissions: {}
 
 jobs:
   quality-and-security-gate:
-    name: Quality, AST, Secret & Unit Gate
+    name: Quality, AST, AAIF, Secret & Unit Gate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -43,6 +43,29 @@ jobs:
           version: "0.13.10"
           enable-cache: false
 
+      - name: Verify AAIF AGENTS.md, banned hooks, JSON/TOML syntax & ADR catalog
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          root = pathlib.Path(".")
+          agents = root / "AGENTS.md"
+          assert agents.is_file() and agents.stat().st_size <= 20000
+          assert (root / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
+          for rel in [".codex/hooks.json", ".claude/CLAUDE.md", ".claude/rules", ".omp/mcp.json", ".omc"]:
+              assert not (root / rel).exists(), f"Banned repo artifact: {rel}"
+          for jp in root.rglob("*.json"):
+              if not any(p in {".git", ".venv", "node_modules"} for p in jp.parts):
+                  json.loads(jp.read_text(encoding="utf-8"))
+          for tp in root.rglob("*.toml"):
+              if not any(p in {".git", ".venv", "node_modules"} for p in tp.parts):
+                  tomllib.loads(tp.read_text(encoding="utf-8"))
+          assert (root / "docs" / "adr" / "CATALOG.md").is_file()
+          PY
+
       - name: Run ruff, ast-grep, and unittest gates
         run: |
           uvx ruff==0.17.6 check .
@@ -60,6 +83,18 @@ jobs:
           chmod +x /tmp/gitleaks
           /tmp/gitleaks git --redact --no-banner --config .gitleaks.toml .
           /tmp/gitleaks dir --redact --no-banner --config .gitleaks.toml .
+
+      - name: Run Trivy fs scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,secret,license"
+          severity: "HIGH,CRITICAL"
+          exit-code: "1"
+          format: "table"
+          skip-dirs: ".venv,.git,site,.cache,.ruff_cache,.pytest_cache"
+          version: "v0.76.2"
 
       - name: Run zizmor offline audit
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2

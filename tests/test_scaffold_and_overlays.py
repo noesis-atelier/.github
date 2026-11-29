@@ -63,8 +63,19 @@ class TestStudioOrgControlPlane(unittest.TestCase):
 
     def test_studio_org_manifest_two_tier_hybrid(self) -> None:
         manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
+        self.assertEqual(manifest["org_slug"], "noesis-atelier")
         self.assertEqual(manifest["architecture_model"]["adr"], "ADR-0001")
         self.assertEqual(manifest["architecture_model"]["tier_1_public_open_core"]["visibility"], "PUBLIC")
+        self.assertEqual(
+            set(manifest["architecture_model"]["tier_1_public_open_core"]["repositories"]),
+            {
+                "noesis-atelier/.github",
+                "noesis-atelier/compounding-research",
+                "noesis-atelier/week9-pixel-studio",
+                "noesis-atelier/week10-sound-studio",
+                "noesis-atelier/week11-sound-lab",
+            },
+        )
         self.assertEqual(
             manifest["architecture_model"]["tier_2_private_domain_vault"]["visibility"],
             "PRIVATE",
@@ -128,6 +139,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 self.assertTrue((target / "orca.yaml").is_file())
                 self.assertIn("1.4.281", (target / "orca.yaml").read_text(encoding="utf-8"))
                 self.assertTrue((target / "docs" / "adr" / "CATALOG.md").is_file())
+                ci_text = (target / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+                self.assertIn("aquasecurity/trivy-action@", ci_text)
+                self.assertIn("AGENTS.md", ci_text)
                 tomllib.loads((target / "upstream-map.toml").read_text(encoding="utf-8"))
                 tomllib.loads((target / "mise.toml").read_text(encoding="utf-8"))
                 json.loads((target / "UPSTREAM_SKILLS_LOCK.json").read_text(encoding="utf-8"))
