@@ -49,3 +49,15 @@
 - **`noesis-atelier/.github` (`ADR-0002` — Two-Ecosystem Isolation & Proportional Harness Profiles):**
   - Codified strict 3-layer isolation (`Shared Global Layer-A` / `Ecosystem 1` Trading with one-way PIT JSON `tier0.conviction-universe-rank.v1 <= 2026-10-15` / `Ecosystem 2` Non-Trading Studio & Research) in `docs/adr/ADR-0002-two-ecosystem-isolation-and-proportional-harness-profiles.md` and `docs/WORKSPACE_TOPOLOGY.md`.
   - Registered `two_ecosystem_boundary` and `harness_profiles` (`light`, `standard`, `advanced`) in `STUDIO_ORG_MANIFEST.json`, and extended `scripts/scaffold_tier0_repo.py` with `--profile {light,standard,advanced}`.
+
+---
+
+## Wave I & J — Full Landscape Convergence, Dependabot Closure & Dual Control-Plane Seal (Completed)
+
+- **`0` Open PRs Across `noesis-atelier` (`15/15` `librarium*` Dependabot PRs Closed):**
+  - `librarium` (`3be74faf`, PR `#2`–`#10` resolved via consolidated verified `uv.lock`) & `librarium-course` (`5e9a6d0c`, PR `#2`–`#7` resolved, `zizmor 0`, `gitleaks 0`).
+- **Proportional Profile Compliance Verified Across All Active Repos (`0` Trading Bleed):**
+  - **`Tier-Light`:** `nas-ops` (`0f5c4acc`), `phoyo` (`3dcf8304`).
+  - **`Tier-Standard`:** `week9-pixel-studio` (`84aed64d`, PR `#5`), `week10-sound-studio` (`5e51fbef`, PR `#4`), `week11-sound-lab` (`74e1d790`, PR `#4`), `librarium` (`3be74faf`), `librarium-course` (`5e9a6d0c`).
+  - **`Tier-Advanced`:** `td-studio` (`94b12d1d`), `compounding-research` (`45f2b54f`, PR `#4`, `6/6` MCP parity + `3/3` specialist workers + `13/13` gates), `illustration-studio` (`6af84ac8`), plus local air-gapped vaults (`remotes = 0`, `chmod 700`, executable `pre-push`, `3/3` domain specialists, `12/12` gates): `ai-systems-lab` (`d10e312b`), `systems-design-lab` (`5630e1fe`), `Personal/studio` (`b84ccf75`).
+- **Dual Control-Plane Seal:** Sealed Wave J commits alongside `seathatflowsinourveins/noesis` (`f280420f`), `mac-sota-ecosystem` (`809855d6`), `agy-sota-convergence` (`76df7601`), and `opencode` `2.4.3`.

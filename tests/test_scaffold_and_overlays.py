@@ -101,19 +101,73 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertNotIn("omniroute", manifest["tier0_foundation_rule"]["retired_shims"])
         self.assertNotIn("omp", manifest["pinned_toolchain"])
-        self.assertEqual(manifest["verified_ecosystem_commits"]["noesis"], "61c3613b")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"], "809855d6")
+        self.assertEqual(manifest["pinned_toolchain"]["opencode"], "2.4.3")
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["noesis"],
+            "f280420f0195c98122ab5b708efa91c844685d3a",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
+            "809855d64f48114be3d58eff1c963a07bb6ee146",
+        )
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "45f2b54")
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["compounding_research"],
+            "45f2b54f553ff73ce5fea651d7715aa711a01b73",
+        )
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["week9_pixel_studio"], "84aed64")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["td_studio"], "a10a63e")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["illustration_studio"], "6af84ac")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium"], "8690458")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium_course"], "cf5ba33")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["nas_ops"], "0f5c4ac")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["phoyo"], "3dcf8304")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "76df7601")
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["week9_pixel_studio"],
+            "84aed64de7970ace654715dcf3e481a6a758f327",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["week10_sound_studio"],
+            "5e51fbef39481d3e951a1435077c4758323aec84",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["week11_sound_lab"],
+            "74e1d790e6dd4c02a09f5d4a86c215242dc1ba6f",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["td_studio"],
+            "94b12d1d24257a03199bc35c77cbe947807eb4f6",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["illustration_studio"],
+            "6af84ac869c15251df0304f964a2f4c25d40f5ad",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["librarium"],
+            "3be74faf4c62fb9b336bf50b14ecf4223e176de3",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["librarium_course"],
+            "5e9a6d0c41c56ccc4ec7ea0d2bcb046039434a2d",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["nas_ops"],
+            "0f5c4accdb719c91e4c89a8c9679c367d210e4f8",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["phoyo"],
+            "3dcf83040d78c28ade90ad4418a7f828d64a8541",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["agy_sota_convergence"],
+            "76df7601b46645365e2ed4fc0a01e40cd0506cf0",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["ai_systems_lab"],
+            "d10e312ba2249af223464f63fa76eb8fb74dfd62",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["systems_design_lab"],
+            "5630e1fe377252d9e61eb0f146f33502ff4558a9",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["personal_studio"],
+            "b84ccf753b7b3767596934dad437bfe9e1c492f9",
+        )
         self.assertEqual(manifest["two_ecosystem_boundary"]["adr"], "ADR-0002")
         self.assertEqual(
             manifest["two_ecosystem_boundary"]["ecosystem_1_trading_isolated"]["sole_ecosystem_2_interface"][
