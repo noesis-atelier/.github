@@ -126,7 +126,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week9_pixel_studio"],
-            "dec0ad787fb9672c94bc58a50173ef68670b85ea",
+            "561c01bc29ddda52542a3f264581c59a2e87f68a",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week10_sound_studio"],
