@@ -21,8 +21,8 @@ class TestTier0FoundationSmoke(unittest.TestCase):
         self.assertTrue((ROOT / "UPSTREAM.md").is_file())
         self.assertTrue((ROOT / "docs" / "adr" / "CATALOG.md").is_file())
 
-    def test_zero_banned_hooks(self) -> None:
-        banned = [".codex/hooks.json", ".claude/CLAUDE.md", ".claude/rules", ".omp/mcp.json", ".omc"]
+    def test_zero_banned_hooks_or_retired_shims(self) -> None:
+        banned = [".codex/hooks.json", ".claude/CLAUDE.md", ".claude/rules", ".omp", ".omp/mcp.json", ".omc"]
         for rel in banned:
             self.assertFalse((ROOT / rel).exists(), f"Banned artifact present: {rel}")
 
@@ -40,17 +40,17 @@ class TestTier0FoundationSmoke(unittest.TestCase):
 
         codex_data = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
         codex_servers = set(codex_data.get("mcp_servers", {}).keys())
-        opencode_data = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
+        opencode_raw = (ROOT / "opencode.json").read_text(encoding="utf-8")
+        self.assertNotIn("omniroute", opencode_raw.lower())
+        opencode_data = json.loads(opencode_raw)
         opencode_servers = set(opencode_data.get("mcp", {}).get("servers", {}).keys())
         self.assertEqual(codex_servers, opencode_servers)
 
         claude_roles = {p.stem for p in (ROOT / ".claude" / "agents").glob("*.md")}
         codex_roles = {p.stem for p in (ROOT / ".codex" / "agents").glob("*.toml")}
-        omp_roles = {p.stem for p in (ROOT / ".omp" / "agents").glob("*.md")}
         opencode_roles = set(opencode_data.get("agents", {}).keys())
         self.assertTrue(claude_roles)
         self.assertEqual(claude_roles, codex_roles)
-        self.assertEqual(claude_roles, omp_roles)
         self.assertEqual(claude_roles, opencode_roles)
 
 

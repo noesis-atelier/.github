@@ -4,6 +4,14 @@
   "org_slug": "noesis-atelier",
   "staging_repo_name": "studio-org-dot-github",
   "target_repo_name": ".github",
+  "verified_ecosystem_commits": {
+    "noesis": "5a59ce27",
+    "compounding_research": "05184e72",
+    "compounding_research_adr": "ADR-0009",
+    "agy_sota_convergence": "9c6a8f9",
+    "ai_systems_lab": "0960168",
+    "systems_design_lab": "701acee"
+  },
   "architecture_model": {
     "adr": "ADR-0001",
     "model_name": "Two-Tier Hybrid Public-CI & Private-Vault Org Boundary",
@@ -70,14 +78,22 @@
     "orca_version_pin": "1.4.281",
     "adr_catalog": "docs/adr/CATALOG.md",
     "adr_standard": "MADR 4.0",
+    "retired_shims": [
+      "omp",
+      "qmd",
+      "omniroute",
+      "omc",
+      "omx",
+      "muse",
+      "dsh"
+    ],
     "runtime_workers": {
       "source_dir": ".claude/agents",
       "generated_targets": [
         ".codex/agents",
-        ".omp/agents",
         "opencode.json"
       ],
-      "parity_required": "4/4"
+      "parity_required": "3/3"
     },
     "mcp_parity": {
       "transport": "stdio",
@@ -114,6 +130,7 @@
       ".codex/hooks.json",
       ".claude/CLAUDE.md",
       ".claude/rules",
+      ".omp",
       ".omp/hooks",
       ".omp/hooks.json",
       ".omp/mcp.json",
@@ -140,7 +157,6 @@
     "gemini": "0.71.1",
     "opencode": "2.4.2",
     "pi": "1.7.0",
-    "omp": "19.3.0",
     "codebase-memory-mcp": "0.12.1",
     "xerj": "v1.0.0-rc.105"
   },

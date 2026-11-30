@@ -1,6 +1,6 @@
 # Studio Org Control Plane (`noesis-atelier/.github`)
 
-Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`) across all 8 supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `oh-my-pi` [`omp`], `pi`).
+Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`) across all 7 active supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `pi`; `omp`/`qmd`/`omniroute`/`omc`/`omx`/`muse`/`dsh` retired per `agy-sota-convergence` `9c6a8f9`).
 
 ## 1. Single Rule: LLM-Native Seamless Advanced Workflow Foundation
 
@@ -11,8 +11,8 @@ Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`)
 - **SPDX OSI Firewall:** Only OSI-approved licenses (`MIT`, `Apache-2.0`, `BSD-3-Clause`, `BSD-2-Clause`, `ISC`, `MPL-2.0`, `NCSA`, `GPL-3.0`, `AGPL-3.0`, `LGPL-2.1`, `LGPL-3.0`) enter domain overlays; `BSL*`, `BUSL*`, `ELv2`, `NOASSERTION`, `NONE`, `CC0-1.0`, `CC-BY-SA-4.0`, and non-commercial weights are rejected.
 - **Agent & MCP Hygiene:**
   - `AGENTS.md` is the sole instruction source (`<= 20,000 B`); `CLAUDE.md` starts with `@AGENTS.md`; `GEMINI.md` links to `AGENTS.md`.
-  - Zero custom in-repo hooks: `.codex/hooks.json`, `.claude/CLAUDE.md`, `.claude/rules`, `.omp/hooks*`, `.omp/mcp.json`, and `.omc` are banned.
-  - `4/4` runtime worker parity: `.codex/agents/*.toml`, `.omp/agents/*.md`, and `opencode.json` `agents` are generated from `.claude/agents/*.md` via `scripts/scaffold_tier0_repo.py --sync-workers` — never hand-edited.
+  - Zero custom in-repo hooks or retired shim dirs: `.codex/hooks.json`, `.claude/CLAUDE.md`, `.claude/rules`, `.omp`, `.omp/hooks*`, `.omp/mcp.json`, and `.omc` are banned.
+  - `3/3` active runtime worker parity: `.codex/agents/*.toml` and `opencode.json` `agents` are generated from `.claude/agents/*.md` via `scripts/scaffold_tier0_repo.py --sync-workers` — never hand-edited.
   - `6/6` stdio MCP parity across `.mcp.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `opencode.json`, and `.pi/mcp.json` (`codebase-memory` + `xerj`) with zero global leaks.
 
 ## 2. Verification & Scaffolding Commands

@@ -1,9 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": {
-    "providerID": "omniroute",
-    "model": "auto/best-coding"
-  },
   "plugins": [],
   "agents": {
     "code-intel-verifier": {

@@ -77,15 +77,8 @@ def _codex_toml_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _omp_tools_from_claude(tools_raw: str) -> list[str]:
-    tool_set = {t.strip() for t in tools_raw.split(",") if t.strip()}
-    if "Bash" in tool_set or "Edit" in tool_set or "Write" in tool_set:
-        return ["read", "find", "grep", "glob", "edit", "write", "bash"]
-    return ["read", "find", "grep", "glob"]
-
-
 def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> list[str]:
-    """Generate 4-runtime worker parity & 6/6 stdio MCP configs from .claude/agents/*.md."""
+    """Generate 3-runtime worker parity & 6/6 stdio MCP configs from .claude/agents/*.md."""
     claude_agents_dir = target_dir / ".claude" / "agents"
     if not claude_agents_dir.is_dir():
         raise FileNotFoundError(f"Missing canonical .claude/agents directory in {target_dir}")
@@ -95,9 +88,10 @@ def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> 
         raise ValueError(f"No canonical agent markdown files found in {claude_agents_dir}")
 
     codex_agents_dir = target_dir / ".codex" / "agents"
-    omp_agents_dir = target_dir / ".omp" / "agents"
     codex_agents_dir.mkdir(parents=True, exist_ok=True)
-    omp_agents_dir.mkdir(parents=True, exist_ok=True)
+    retired_omp_dir = target_dir / ".omp"
+    if retired_omp_dir.exists():
+        shutil.rmtree(retired_omp_dir)
 
     canonical_servers: dict[str, Any] = manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"]
     opencode_agents: dict[str, Any] = {}
@@ -132,31 +126,7 @@ def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> 
         )
         (codex_agents_dir / f"{role}.toml").write_text(codex_toml, encoding="utf-8")
 
-        # 2. OMP agent Markdown
-        omp_tools = _omp_tools_from_claude(tools_raw)
-        omp_hdr = (
-            f"<!-- Generated from .claude/agents/{agent_path.name} "
-            "by scaffold_tier0_repo.py --sync-workers. -->"
-        )
-        omp_lines = [
-            "---",
-            f"name: {role}",
-            f'description: "{_codex_toml_escape(desc)}"',
-            "tools:",
-            *[f"  - {t}" for t in omp_tools],
-            f"thinkingLevel: {effort}",
-            "---",
-            "",
-            omp_hdr,
-            "",
-            "Follow canonical `AGENTS.md`.",
-            "",
-            body,
-            "",
-        ]
-        (omp_agents_dir / f"{role}.md").write_text("\n".join(omp_lines), encoding="utf-8")
-
-        # 3. OpenCode V2 agent entry
+        # 2. OpenCode V2 agent entry
         is_readonly = "Bash" not in {t.strip() for t in tools_raw.split(",")}
         perms = (
             [
@@ -284,7 +254,6 @@ def _write_mcp_configs(
 
     opencode_payload = {
         "$schema": "https://opencode.ai/config.json",
-        "model": {"providerID": "omniroute", "model": "auto/best-coding"},
         "plugins": [],
         "agents": opencode_agents,
         "mcp": {"servers": oc_servers},
@@ -440,17 +409,18 @@ def validate_manifest_and_repo(repo_dir: Path) -> None:
     for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
         assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
     codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
-    opencode_json = load_json(repo_dir / "opencode.json")
+    opencode_raw = (repo_dir / "opencode.json").read_text(encoding="utf-8")
+    assert "omniroute" not in opencode_raw.lower(), "Retired omniroute provider found in opencode.json"
+    opencode_json = json.loads(opencode_raw)
     expected_servers = set(manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"].keys())
     assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers
     assert set(opencode_json.get("mcp", {}).get("servers", {}).keys()) == expected_servers
 
-    # Verify 4/4 runtime worker parity
+    # Verify 3/3 active runtime worker parity (retired .omp banned)
     claude_roles = {p.stem for p in (repo_dir / ".claude" / "agents").glob("*.md")}
     codex_roles = {p.stem for p in (repo_dir / ".codex" / "agents").glob("*.toml")}
-    omp_roles = {p.stem for p in (repo_dir / ".omp" / "agents").glob("*.md")}
     oc_roles = set(opencode_json.get("agents", {}).keys())
-    assert claude_roles == codex_roles == omp_roles == oc_roles
+    assert claude_roles == codex_roles == oc_roles
 
 
 def main(argv: list[str] | None = None) -> int:
