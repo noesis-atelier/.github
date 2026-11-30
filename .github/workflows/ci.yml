@@ -21,7 +21,7 @@ jobs:
     name: Tier-0 Python & Scaffold Gate
     permissions:
       contents: read
-    uses: $/.github/workflows/_tier0-python-gate.yml
+    uses: ./.github/workflows/_tier0-python-gate.yml # zizmor: ignore[self-repository]
     with:
       python-version: "3.13"
       uv-version: "0.13.10"
@@ -31,7 +31,7 @@ jobs:
     name: Tier-0 AAIF & Manifest Governance Gate
     permissions:
       contents: read
-    uses: $/.github/workflows/_tier0-web-creative-gate.yml
+    uses: ./.github/workflows/_tier0-web-creative-gate.yml # zizmor: ignore[self-repository]
     with:
       python-version: "3.13"
       uv-version: "0.13.10"
@@ -40,7 +40,7 @@ jobs:
     name: Tier-0 Security & Supply-Chain Gate
     permissions:
       contents: read
-    uses: $/.github/workflows/_tier0-security-gate.yml
+    uses: ./.github/workflows/_tier0-security-gate.yml # zizmor: ignore[self-repository]
     with:
       zizmor-version: "1.33.1"
       trivy-version: "v0.76.2"
