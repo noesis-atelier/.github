@@ -108,7 +108,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["pinned_toolchain"]["opencode"], "2.4.3")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["noesis"],
-            "79f3deedab20038180e767e3f1ae6ca1cf97f826",
+            "f07c510c03c38a6d106850bb7895b32c143c87c5",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["native_agent_stack_dot_github"],
@@ -116,7 +116,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
-            "8ee2df59f97da51e25e10775de5c8ea864d2a88c",
+            "114a9d0073bd7db4e6ef656179eba87466771ae4",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
@@ -126,7 +126,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week9_pixel_studio"],
-            "561c01bc29ddda52542a3f264581c59a2e87f68a",
+            "bd9105897ffaf23aa07eaa4261c450e7b141b425",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week10_sound_studio"],
@@ -162,15 +162,15 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["agy_sota_convergence"],
-            "fc1349f5455b89818777597aa6b46658e36aef0a",
+            "79942842763a9f0ced12e4bbd50dedcac01c3071",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["ai_systems_lab"],
-            "aabfda8dde97f74eb1c37379f054e9c8a061a429",
+            "86bf759638d3b2f9a3ce312d6560da35046022cf",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["systems_design_lab"],
-            "ecc175867fbb8ad009a85a40a810a34a5e546082",
+            "af64dce64098b6188666826ac56a612531d01f42",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["personal_studio"],
@@ -476,6 +476,25 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             )
             shutil.rmtree(t2_lib / ".github")
             scaffold.validate_manifest_and_repo(t2_lib, profile="standard")
+
+            # 6. Reject symlink AGENTS.md and accept prek.toml-only repos
+            t_sym = tmp_path / "symlink-agents"
+            scaffold.scaffold_project(
+                name="symlink-agents",
+                overlay_id="personal-utilities",
+                output_dir=t_sym,
+                profile="light",
+            )
+            (t_sym / ".pre-commit-config.yaml").unlink()
+            (t_sym / "prek.toml").write_text("repos = []\n", encoding="utf-8")
+            scaffold.validate_manifest_and_repo(t_sym, profile="light", is_tier2_private=True)
+
+            outside = tmp_path / "outside.md"
+            outside.write_text("# Outside\n", encoding="utf-8")
+            (t_sym / "AGENTS.md").unlink()
+            (t_sym / "AGENTS.md").symlink_to(outside)
+            with self.assertRaisesRegex(AssertionError, "symlink"):
+                scaffold.validate_manifest_and_repo(t_sym, profile="light", is_tier2_private=True)
 
     def test_upstream_drift_parity_and_negative_detection(self) -> None:
         errors, targets = drift.check_parity(ROOT)
