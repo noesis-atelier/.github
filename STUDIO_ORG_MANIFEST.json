@@ -1,28 +1,29 @@
 {
   "schema_version": "studio.org-manifest.v1",
-  "generated_date": "2026-11-29",
+  "generated_date": "2026-11-30",
   "org_slug": "noesis-atelier",
   "staging_repo_name": "studio-org-dot-github",
   "target_repo_name": ".github",
   "verified_ecosystem_commits": {
-    "noesis": "f280420f0195c98122ab5b708efa91c844685d3a",
-    "mac_sota_ecosystem": "809855d64f48114be3d58eff1c963a07bb6ee146",
+    "noesis": "abc4f2aa473007e842be6005d862f5c83b525529",
+    "native_agent_stack_dot_github": "fff892d43206a6b14fb5d9f5c2c96dada0ce7351",
+    "mac_sota_ecosystem": "b111e191e0cfc728552b98e361fbb437e0114561",
     "mac_sota_ecosystem_pr15": "4c3c74c5",
-    "compounding_research": "45f2b54f553ff73ce5fea651d7715aa711a01b73",
+    "compounding_research": "d35605e80e7621aef78006c765e4cc5e12c3f651",
     "compounding_research_adr": "ADR-0010",
     "week9_pixel_studio": "84aed64de7970ace654715dcf3e481a6a758f327",
     "week10_sound_studio": "5e51fbef39481d3e951a1435077c4758323aec84",
     "week11_sound_lab": "74e1d790e6dd4c02a09f5d4a86c215242dc1ba6f",
-    "td_studio": "94b12d1d24257a03199bc35c77cbe947807eb4f6",
-    "illustration_studio": "6af84ac869c15251df0304f964a2f4c25d40f5ad",
+    "td_studio": "ee1a17a2f0a4b904b4a77557413457007bf3151c",
+    "illustration_studio": "90e65fc789ef2a42845dc9186a079f635428b613",
     "librarium": "3be74faf4c62fb9b336bf50b14ecf4223e176de3",
-    "librarium_course": "5e9a6d0c41c56ccc4ec7ea0d2bcb046039434a2d",
-    "nas_ops": "0f5c4accdb719c91e4c89a8c9679c367d210e4f8",
+    "librarium_course": "15b3547c82b77e8ca8380c13e70af5518bfd95f0",
+    "nas_ops": "dcc0c4ed0d424d8e834df90d9b27e4b5b1c99e6e",
     "phoyo": "3dcf83040d78c28ade90ad4418a7f828d64a8541",
-    "agy_sota_convergence": "76df7601b46645365e2ed4fc0a01e40cd0506cf0",
-    "ai_systems_lab": "d10e312ba2249af223464f63fa76eb8fb74dfd62",
-    "systems_design_lab": "5630e1fe377252d9e61eb0f146f33502ff4558a9",
-    "personal_studio": "b84ccf753b7b3767596934dad437bfe9e1c492f9",
+    "agy_sota_convergence": "9e8443351c23cbd314e8b72c14a0ef7d486aa725",
+    "ai_systems_lab": "aabfda8dde97f74eb1c37379f054e9c8a061a429",
+    "systems_design_lab": "ecc175867fbb8ad009a85a40a810a34a5e546082",
+    "personal_studio": "fbb862c5616119dfdf75ec722cc66c996d63ba9e",
     "air_gapped_local_vaults_note": "Local SHA metadata only (remotes = 0, chmod 700, executable .git/hooks/pre-push)"
   },
   "architecture_model": {
@@ -71,6 +72,16 @@
         "Personal/studio",
         "private-research/ai-systems-lab",
         "private-research/systems-design-lab"
+      ],
+      "archived_anti_squatting_guards": [
+        {
+          "repo": "noesis-atelier/ai-systems-lab",
+          "visibility": "PRIVATE",
+          "archived": true,
+          "empty": true,
+          "disk_usage_kb": 0,
+          "purpose": "Retained archived 0 KB anti-squatting and anti-push guard; actual ai-systems-lab stays air-gapped local-only (remotes = 0, chmod 700)."
+        }
       ]
     }
   },

@@ -104,16 +104,20 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["pinned_toolchain"]["opencode"], "2.4.3")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["noesis"],
-            "f280420f0195c98122ab5b708efa91c844685d3a",
+            "abc4f2aa473007e842be6005d862f5c83b525529",
+        )
+        self.assertEqual(
+            manifest["verified_ecosystem_commits"]["native_agent_stack_dot_github"],
+            "fff892d43206a6b14fb5d9f5c2c96dada0ce7351",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
-            "809855d64f48114be3d58eff1c963a07bb6ee146",
+            "b111e191e0cfc728552b98e361fbb437e0114561",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["compounding_research"],
-            "45f2b54f553ff73ce5fea651d7715aa711a01b73",
+            "d35605e80e7621aef78006c765e4cc5e12c3f651",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
         self.assertEqual(
@@ -130,11 +134,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["td_studio"],
-            "94b12d1d24257a03199bc35c77cbe947807eb4f6",
+            "ee1a17a2f0a4b904b4a77557413457007bf3151c",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["illustration_studio"],
-            "6af84ac869c15251df0304f964a2f4c25d40f5ad",
+            "90e65fc789ef2a42845dc9186a079f635428b613",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
@@ -142,11 +146,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium_course"],
-            "5e9a6d0c41c56ccc4ec7ea0d2bcb046039434a2d",
+            "15b3547c82b77e8ca8380c13e70af5518bfd95f0",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["nas_ops"],
-            "0f5c4accdb719c91e4c89a8c9679c367d210e4f8",
+            "dcc0c4ed0d424d8e834df90d9b27e4b5b1c99e6e",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["phoyo"],
@@ -154,20 +158,25 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["agy_sota_convergence"],
-            "76df7601b46645365e2ed4fc0a01e40cd0506cf0",
+            "9e8443351c23cbd314e8b72c14a0ef7d486aa725",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["ai_systems_lab"],
-            "d10e312ba2249af223464f63fa76eb8fb74dfd62",
+            "aabfda8dde97f74eb1c37379f054e9c8a061a429",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["systems_design_lab"],
-            "5630e1fe377252d9e61eb0f146f33502ff4558a9",
+            "ecc175867fbb8ad009a85a40a810a34a5e546082",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["personal_studio"],
-            "b84ccf753b7b3767596934dad437bfe9e1c492f9",
+            "fbb862c5616119dfdf75ec722cc66c996d63ba9e",
         )
+        t2_vault = manifest["architecture_model"]["tier_2_private_domain_vault"]
+        guards = t2_vault["archived_anti_squatting_guards"]
+        self.assertEqual(guards[0]["repo"], "noesis-atelier/ai-systems-lab")
+        self.assertTrue(guards[0]["archived"])
+        self.assertEqual(guards[0]["disk_usage_kb"], 0)
         self.assertEqual(manifest["two_ecosystem_boundary"]["adr"], "ADR-0002")
         self.assertEqual(
             manifest["two_ecosystem_boundary"]["ecosystem_1_trading_isolated"]["sole_ecosystem_2_interface"][
