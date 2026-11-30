@@ -35,3 +35,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: upstream-drift-parity
+        name: upstream parity check (offline)
+        entry: python3 scripts/check_upstream_drift.py --check-parity
+        language: system
+        pass_filenames: false
+        always_run: true

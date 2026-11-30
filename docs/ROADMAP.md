@@ -1,7 +1,7 @@
 # Tier-0 Ecosystem Convergence Roadmap
 
 **Last Verified:** `2026-11-30`  
-**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`, `fff892d4`) + `seathatflowsinourveins/mac-sota-ecosystem` (`MAC_SOTA_CONVERGENCE_MANIFEST.json`, `b111e191`).
+**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`, `fff892d4`) + `seathatflowsinourveins/mac-sota-ecosystem` (`MAC_SOTA_CONVERGENCE_MANIFEST.json`, `8ee2df59`).
 
 ---
 
@@ -68,11 +68,11 @@
 
 - **Orca & Legacy Surface Cleanup (M1):** Removed dangling legacy Orca setups (`tier0-quant`, `sota-research-convergence`) leaving `18/18` active Orca repos (`0` hidden); retired dirty `td-phases-fable` worktree cleanly, purged orphan CBM project `Users-noeron-orca-workspaces-td-studio-td-phases-fable` (`18` live CBM projects, `0` vaults), and coordinated `noesis` PR `#123` (`212a622a`) -> PR `#125` (`abc4f2aa`).
 - **Global Layer-A & Ecosystem 1 Finalization (`2026-11-30`):**
-  - `seathatflowsinourveins/noesis` (`abc4f2aa`, PR `#125` — MERGED): `AGENTS.md` trimmed to `11L/1355c/0 <!--`, `risk.py` SHA-256 `ad8071dc...` immutable, `live_execution_enabled=False`, `MAC_BROKER_PORTS=0`.
-  - `seathatflowsinourveins/agy-sota-convergence` (`9e844335`, PR `#9` — MERGED): `OpenCode 2.4.3` parity, `prek.toml`, untracked `uv.lock` ignored, `18/18` manifest, `15/15` checks, `14/14` `prek`, `audit_ecosystem_hygiene.py --strict` `0` findings, `agy-compounding-sentinel` synced, `xerj :9200` `fresh`.
-  - `seathatflowsinourveins/mac-sota-ecosystem` (`b111e191`, PR `#18` — MERGED): `ADR-0006` Layer-A/Layer-B isolation clarified vs `noesis-atelier/.github` `ADR-0002`, `just doctor` `PASS=37 WARN=0 FAIL=0`, `52 passed`, `xerj :9200` `fresh`.
+  - `seathatflowsinourveins/noesis` (`79f3deed`, PR `#134` — MERGED): `AGENTS.md` trimmed to `11L/1355c/0 <!--`, `risk.py` SHA-256 `ad8071dc...` immutable, `live_execution_enabled=False`, `MAC_BROKER_PORTS=0`.
+  - `seathatflowsinourveins/agy-sota-convergence` (`fc1349f5`, PR `#11` — MERGED): `OpenCode 2.4.3` parity, `prek.toml`, untracked `uv.lock` ignored, `18/18` manifest, `15/15` checks, `14/14` `prek`, `audit_ecosystem_hygiene.py --strict` `0` findings, `85/85` tests, `agy-compounding-sentinel` synced, `xerj :9200` `fresh`.
+  - `seathatflowsinourveins/mac-sota-ecosystem` (`8ee2df59`, PR `#20` — MERGED): `ADR-0006` Layer-A/Layer-B isolation clarified vs `noesis-atelier/.github` `ADR-0002`, `just doctor` `PASS=37 WARN=0 FAIL=0`, `55 passed`, `xerj :9200` `fresh`.
   - `native-agent-stack/.github` (`fff892d4`, PR `#50` — MERGED): Added SHA-pinned `.pre-commit-config.yaml` (`prek` parity), clarified cross-org `ADR-0002` boundary, synced `ECOSYSTEM_ORG_MANIFEST.json`, `xerj :9200` `fresh`.
 - **Ecosystem 2 & Air-Gapped Vaults Finalization (M2–M3):**
-  - `compounding-research` (`d35605e8`, PR `#5`), `td-studio` (`ee1a17a2`, `AGENTS.md` `14L/1363c/0 <!--`, `ty 0.0.108` synced across main + `td-ecosystem-lead` + `td-sota-loop`), `illustration-studio` (`90e65fc7`), `librarium-course` (`15b3547c`, legacy `.agents/skills/README.md` removed), `nas-ops` (`dcc0c4ed`, `Tier-Light`), `Personal/studio` (`fbb862c5`, `PRIVACY_ISOLATION.md` `2 server` parity), `ai-systems-lab` (`aabfda8d`), `systems-design-lab` (`ecc17586`).
+  - `compounding-research` (`aae20f9c`, PR `#6`), `td-studio` (`b7b5ed44`, `AGENTS.md` `14L/1363c/0 <!--`, `ty 0.0.113` synced across main + `td-ecosystem-lead` + `td-sota-loop`, `444` tests), `illustration-studio` (`90e65fc7`), `week9-pixel-studio` (`dec0ad78`), `week10-sound-studio` (`cd19a4d5`), `week11-sound-lab` (`48c514a5`), `librarium` (`fd35731c`), `librarium-course` (`cbc88d39`, legacy `.agents/skills/README.md` removed), `nas-ops` (`dcc0c4ed`, `Tier-Light`), `phoyo` (`3dcf8304`, `Tier-Light`), `Personal/studio` (`fbb862c5`, `PRIVACY_ISOLATION.md` `2 server` parity), `ai-systems-lab` (`aabfda8d`), `systems-design-lab` (`ecc17586`).
   - Documented retained archived `0 KB` `noesis-atelier/ai-systems-lab` GitHub private repo as an intentional anti-squatting / anti-push guard alongside `3/3` air-gapped local vaults (`perm=700`, `remotes=0`).
-  - Verified **`18/18` executable `prek` parity**, **`0` open PRs across `14/14` non-`noesis` active GitHub repos** (while `seathatflowsinourveins/noesis` runs an active `100.110.115.22` PR stream), and **`3/3` worker parity** in `noesis-atelier/.github` (`AGENTS.md` & scaffold template `<= 45L / <= 1,600c / 0 <!--`).
+  - Verified **`18/18` executable `prek` parity**, **`0` open PRs across `14/14` non-`noesis` active GitHub repos** (while `seathatflowsinourveins/noesis` coordinates with its paired remote host PR stream), and **`3/3` worker parity** in `noesis-atelier/.github` (`AGENTS.md` & scaffold template `<= 45L / <= 1,600c / 0 <!--`).
