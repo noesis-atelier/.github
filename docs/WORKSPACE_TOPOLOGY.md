@@ -47,18 +47,18 @@
 |---|---|---|---|
 | **Tier 1** | `PUBLIC` | Unlimited free CI (`40-char` SHA-pinned workflows + `protect-main`) | `.github`, `compounding-research`, `week9-pixel-studio`, `week10-sound-studio`, `week11-sound-lab` |
 | **Tier 2** | `PRIVATE` | Actions disabled (`0` private minutes burn; local `prek` + `just check`) | `td-studio`, `librarium`, `librarium-course`, `illustration-studio`, `nas-ops`, `phoyo` |
-| **Air-Gapped** | Local-only | `0` git remotes, `chmod 700`, executable `.git/hooks/pre-push`, local gates | `Personal/studio`, `private-research/ai-systems-lab`, `private-research/systems-design-lab` |
+| **Air-Gapped** | Local-only | `0` git remotes, `chmod 700`, executable `.git/hooks/pre-push`, local gates | `Personal/studio`, `private-research/ai-systems-lab`, `private-research/systems-design-lab` *(Note: `noesis-atelier/ai-systems-lab` on GitHub is a retained archived `0 KB` private empty anti-squatting/anti-push guard)* |
 
 ### Proportional Harness Profiles (ADR-0002)
 
 | Profile | Boilerplate Scope | Repositories |
 |---|---|---|
-| **`Tier-Light`** (`--profile light`) | Concise few-line `AGENTS.md`, `CLAUDE.md -> @AGENTS.md`, `GEMINI.md -> AGENTS.md`, `justfile`, `.pre-commit-config.yaml` (`prek`), `.gitleaks.toml`, `UPSTREAM.md`, `upstream-map.toml`, minimal smoke test | `noesis-atelier/nas-ops` (`0f5c4acc`), `noesis-atelier/phoyo` (`3dcf8304`) |
-| **`Tier-Standard`** (`--profile standard`) | Multi-runtime root, `mise.toml`, `UPSTREAM.md`, `upstream-map.toml`, `UPSTREAM_SKILLS_LOCK.json`, domain tests (`ruff`/`pytest` or `npm test`), `just check`, `prek`, `gitleaks`, `docs/adr/CATALOG.md` | `noesis-atelier/week9-pixel-studio` (`84aed64d`), `noesis-atelier/week10-sound-studio` (`5e51fbef`), `noesis-atelier/week11-sound-lab` (`74e1d790`), `noesis-atelier/librarium` (`3be74faf`), `noesis-atelier/librarium-course` (`5e9a6d0c`) |
-| **`Tier-Advanced`** (`--profile advanced`) | Full native-LLM plugin, project-local MCP parity (`6/6`), generated workers (`3/3`), custom skills, `ast-grep` rules (`rules/`), `orca.yaml` (`1.4.281`), `zizmor`, evals, compounding loop | `noesis-atelier/td-studio` (`94b12d1d`), `noesis-atelier/compounding-research` (`45f2b54f`), `noesis-atelier/illustration-studio` (`6af84ac8`), `private-research/ai-systems-lab` (`d10e312b`, `remotes = 0`), `private-research/systems-design-lab` (`5630e1fe`, `remotes = 0`), `Personal/studio` (`b84ccf75`, `remotes = 0`) (plus `noesis-atelier/.github` control plane) |
+| **`Tier-Light`** (`--profile light`) | Concise few-line `AGENTS.md`, `CLAUDE.md -> @AGENTS.md`, `GEMINI.md -> AGENTS.md`, `justfile`, `.pre-commit-config.yaml` (`prek`), `.gitleaks.toml`, `UPSTREAM.md`, `upstream-map.toml`, minimal smoke test | `noesis-atelier/nas-ops` (`dcc0c4ed`), `noesis-atelier/phoyo` (`3dcf8304`) |
+| **`Tier-Standard`** (`--profile standard`) | Multi-runtime root, `mise.toml`, `UPSTREAM.md`, `upstream-map.toml`, `UPSTREAM_SKILLS_LOCK.json`, domain tests (`ruff`/`pytest` or `npm test`), `just check`, `prek`, `gitleaks`, `docs/adr/CATALOG.md` | `noesis-atelier/week9-pixel-studio` (`84aed64d`), `noesis-atelier/week10-sound-studio` (`5e51fbef`), `noesis-atelier/week11-sound-lab` (`74e1d790`), `noesis-atelier/librarium` (`3be74faf`), `noesis-atelier/librarium-course` (`15b3547c`) |
+| **`Tier-Advanced`** (`--profile advanced`) | Full native-LLM plugin, project-local MCP parity (`6/6`), generated workers (`3/3`), custom skills, `ast-grep` rules (`rules/`), `orca.yaml` (`1.4.281`), `zizmor`, evals, compounding loop | `noesis-atelier/td-studio` (`ee1a17a2`), `noesis-atelier/compounding-research` (`d35605e8`), `noesis-atelier/illustration-studio` (`90e65fc7`), `private-research/ai-systems-lab` (`aabfda8d`, `remotes = 0`), `private-research/systems-design-lab` (`ecc17586`, `remotes = 0`), `Personal/studio` (`fbb862c5`, `remotes = 0`) (plus `noesis-atelier/.github` control plane) |
 
-## 5. Wave J Verification Summary
+## 5. Wave K Verification Summary (`2026-11-30`)
 
-- **`0` open PRs** across `noesis-atelier/*` (`15/15` `librarium*` Dependabot PRs resolved cleanly).
-- **`0` trading/broker bleed** across Shared Layer-A (`mac-sota-ecosystem`, `agy-sota-convergence`) and Ecosystem 2 (`noesis-atelier/*` + air-gapped vaults).
-- **`prek` hook parity** (`executable .git/hooks/pre-commit`) and proportional `just check` green across all `Tier-Light`, `Tier-Standard`, `Tier-Advanced`, and air-gapped repositories.
+- **`0` open PRs** across all `15/15` active GitHub repositories (`noesis-atelier/*` + `seathatflowsinourveins/{noesis,mac-sota-ecosystem,agy-sota-convergence}` + `native-agent-stack/.github`).
+- **`0` trading/broker bleed** across Shared Layer-A (`mac-sota-ecosystem@b111e191`, `agy-sota-convergence@9e844335`) and Ecosystem 2 (`noesis-atelier/*` + air-gapped vaults); `native-agent-stack/.github` (`fff892d4`) `ADR-0002` (Peer Bus) stays disjoint from `noesis-atelier/.github` `ADR-0002`.
+- **`18/18` `prek` hook parity** (`executable .git/hooks/pre-commit`), `18` live CBM projects (`0` air-gapped vaults, `0` deleted worktrees after purging orphan `td-phases-fable`), and retained archived `0 KB` `noesis-atelier/ai-systems-lab` anti-squatting guard documented.

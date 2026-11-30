@@ -1,7 +1,7 @@
 # Tier-0 Ecosystem Convergence Roadmap
 
-**Last Verified:** `2026-11-29`  
-**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`) + `seathatflowsinourveins/mac-sota-ecosystem` (`MAC_SOTA_CONVERGENCE_MANIFEST.json`).
+**Last Verified:** `2026-11-30`  
+**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`, `fff892d4`) + `seathatflowsinourveins/mac-sota-ecosystem` (`MAC_SOTA_CONVERGENCE_MANIFEST.json`, `b111e191`).
 
 ---
 
@@ -57,7 +57,22 @@
 - **`0` Open PRs Across `noesis-atelier` (`15/15` `librarium*` Dependabot PRs Closed):**
   - `librarium` (`3be74faf`, PR `#2`–`#10` resolved via consolidated verified `uv.lock`) & `librarium-course` (`5e9a6d0c`, PR `#2`–`#7` resolved, `zizmor 0`, `gitleaks 0`).
 - **Proportional Profile Compliance Verified Across All Active Repos (`0` Trading Bleed):**
-  - **`Tier-Light`:** `nas-ops` (`0f5c4acc`), `phoyo` (`3dcf8304`).
-  - **`Tier-Standard`:** `week9-pixel-studio` (`84aed64d`, PR `#5`), `week10-sound-studio` (`5e51fbef`, PR `#4`), `week11-sound-lab` (`74e1d790`, PR `#4`), `librarium` (`3be74faf`), `librarium-course` (`5e9a6d0c`).
-  - **`Tier-Advanced`:** `td-studio` (`94b12d1d`), `compounding-research` (`45f2b54f`, PR `#4`, `6/6` MCP parity + `3/3` specialist workers + `13/13` gates), `illustration-studio` (`6af84ac8`), plus local air-gapped vaults (`remotes = 0`, `chmod 700`, executable `pre-push`, `3/3` domain specialists, `12/12` gates): `ai-systems-lab` (`d10e312b`), `systems-design-lab` (`5630e1fe`), `Personal/studio` (`b84ccf75`).
-- **Dual Control-Plane Seal:** Sealed Wave J commits alongside `seathatflowsinourveins/noesis` (`f280420f`), `mac-sota-ecosystem` (`809855d6`), `agy-sota-convergence` (`76df7601`), and `opencode` `2.4.3`.
+  - **`Tier-Light`:** `nas-ops` (`dcc0c4ed`), `phoyo` (`3dcf8304`).
+  - **`Tier-Standard`:** `week9-pixel-studio` (`84aed64d`, PR `#5`), `week10-sound-studio` (`5e51fbef`, PR `#4`), `week11-sound-lab` (`74e1d790`, PR `#4`), `librarium` (`3be74faf`), `librarium-course` (`15b3547c`).
+  - **`Tier-Advanced`:** `td-studio` (`ee1a17a2`), `compounding-research` (`d35605e8`, PR `#5`), `illustration-studio` (`90e65fc7`), plus local air-gapped vaults (`remotes = 0`, `chmod 700`, executable `pre-push`, `3/3` domain specialists, `12/12` gates): `ai-systems-lab` (`aabfda8d`), `systems-design-lab` (`ecc17586`), `Personal/studio` (`fbb862c5`).
+- **Dual Control-Plane Seal (Wave J Baseline):** Superseded in Wave K below; historical Wave J closed alongside `seathatflowsinourveins/noesis`, `mac-sota-ecosystem`, `agy-sota-convergence`, and `opencode` `2.4.3`.
+
+---
+
+## Wave K — Post-Wave-J SOTA Finalization & Clean Control-Plane Parity (M1–M3, Completed `2026-11-30`)
+
+- **Orca & Legacy Surface Cleanup (M1):** Removed dangling legacy Orca setups (`tier0-quant`, `sota-research-convergence`) leaving `18/18` active Orca repos (`0` hidden); retired dirty `td-phases-fable` worktree cleanly, purged orphan CBM project `Users-noeron-orca-workspaces-td-studio-td-phases-fable` (`18` live CBM projects, `0` vaults), and coordinated `noesis` PR `#123` (`212a622a`) -> PR `#125` (`abc4f2aa`).
+- **Global Layer-A & Ecosystem 1 Finalization (`2026-11-30`):**
+  - `seathatflowsinourveins/noesis` (`abc4f2aa`, PR `#125` — MERGED): `AGENTS.md` trimmed to `11L/1355c/0 <!--`, `risk.py` SHA-256 `ad8071dc...` immutable, `live_execution_enabled=False`, `MAC_BROKER_PORTS=0`.
+  - `seathatflowsinourveins/agy-sota-convergence` (`9e844335`, PR `#9` — MERGED): `OpenCode 2.4.3` parity, `prek.toml`, untracked `uv.lock` ignored, `18/18` manifest, `15/15` checks, `14/14` `prek`, `audit_ecosystem_hygiene.py --strict` `0` findings, `agy-compounding-sentinel` synced, `xerj :9200` `fresh`.
+  - `seathatflowsinourveins/mac-sota-ecosystem` (`b111e191`, PR `#18` — MERGED): `ADR-0006` Layer-A/Layer-B isolation clarified vs `noesis-atelier/.github` `ADR-0002`, `just doctor` `PASS=37 WARN=0 FAIL=0`, `52 passed`, `xerj :9200` `fresh`.
+  - `native-agent-stack/.github` (`fff892d4`, PR `#50` — MERGED): Added SHA-pinned `.pre-commit-config.yaml` (`prek` parity), clarified cross-org `ADR-0002` boundary, synced `ECOSYSTEM_ORG_MANIFEST.json`, `xerj :9200` `fresh`.
+- **Ecosystem 2 & Air-Gapped Vaults Finalization (M2–M3):**
+  - `compounding-research` (`d35605e8`, PR `#5`), `td-studio` (`ee1a17a2`, `AGENTS.md` `14L/1363c/0 <!--`, `ty 0.0.108` synced across main + `td-ecosystem-lead` + `td-sota-loop`), `illustration-studio` (`90e65fc7`), `librarium-course` (`15b3547c`, legacy `.agents/skills/README.md` removed), `nas-ops` (`dcc0c4ed`, `Tier-Light`), `Personal/studio` (`fbb862c5`, `PRIVACY_ISOLATION.md` `2 server` parity), `ai-systems-lab` (`aabfda8d`), `systems-design-lab` (`ecc17586`).
+  - Documented retained archived `0 KB` `noesis-atelier/ai-systems-lab` GitHub private repo as an intentional anti-squatting / anti-push guard alongside `3/3` air-gapped local vaults (`perm=700`, `remotes=0`).
+  - Verified **`18/18` executable `prek` parity**, **`0` open PRs across `15/15` active GitHub repos**, and **`3/3` worker parity** in `noesis-atelier/.github` (`AGENTS.md` & scaffold template `<= 45L / <= 1,600c / 0 <!--`).

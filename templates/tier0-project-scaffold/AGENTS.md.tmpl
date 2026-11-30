@@ -1,24 +1,14 @@
 # {{PROJECT_NAME}} (`{{OVERLAY_ID}}`)
 
-Canonical AAIF agent SSOT for `{{PROJECT_NAME}}` across all 7 active supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `{{ORCA_VERSION}}`, `pi`; retired `omp`/`qmd`/`omc`/`omx`/`muse`/`dsh` excluded; pinned loopback `omniroute@3.8.54` allowed per `agy-sota-convergence@76df7601`).
+Canonical AAIF SSOT for `{{PROJECT_NAME}}` across 7 active runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md -> @AGENTS.md`, Gemini CLI, OpenCode, Orca `{{ORCA_VERSION}}`, `pi`; `omp`/`qmd`/`omc`/`omx`/`muse`/`dsh` retired).
 
-## 1. LLM-Native Seamless Advanced Workflow Foundation
+## 1. Rules
+- **Overlay & Boundary (`ADR-0001`):** `{{OVERLAY_ID}}` — {{OVERLAY_TITLE}}. Private/domain work gates locally (`0` private CI burn); public CI uses 40-char SHA-pinned workflows from `{{ORG_SLUG}}/.github`.
+- **SPDX OSI Firewall:** Depend only on OSI-approved pins in `UPSTREAM.md` and `upstream-map.toml` (`BSL*`/`ELv2`/`NOASSERTION`/`CC0-1.0` rejected).
+- **Agent & MCP Parity:** `AGENTS.md` (`<= 45L / <= 1,600c / 0 HTML comments`); `3/3` workers generated from `.claude/agents/*.md`; `6/6` stdio MCP (`{{MCP_LIST}}`); zero `.omp`/`.omc`/`.codex/hooks.json`/`.claude/{CLAUDE.md,rules}`.
 
-- **Overlay:** `{{OVERLAY_ID}}` — {{OVERLAY_TITLE}}
-- **Two-Tier Boundary (ADR-0001):** Private/domain execution runs local gates (`just check`, `prek run --all-files`) with zero private GitHub Actions burn; CI runs reusable 40-char SHA-pinned workflows from `{{ORG_SLUG}}/.github`.
-- **SPDX OSI Firewall:** All new dependencies must come from OSI-approved starred/upstream winners listed in `UPSTREAM.md` and `upstream-map.toml` (`BSL*`, `ELv2`, `NOASSERTION`, `CC0-1.0`, `Non-Commercial` rejected).
-- **Agent & MCP Parity:**
-  - `AGENTS.md` is the sole instruction source (`<= 20,000 B`); `CLAUDE.md` starts with `@AGENTS.md`; `GEMINI.md` links to `AGENTS.md`.
-  - Zero custom in-repo hooks or retired shim dirs: `.codex/hooks.json`, `.claude/CLAUDE.md`, `.claude/rules`, `.omp`, `.omp/hooks*`, `.omp/mcp.json`, and `.omc` are banned.
-  - `3/3` active runtime workers (`.codex/agents/*.toml`, `opencode.json` `agents`) are generated from `.claude/agents/*.md`.
-  - `6/6` stdio MCP parity across `.mcp.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `opencode.json`, and `.pi/mcp.json` (`{{MCP_LIST}}`).
-
-## 2. Verification Commands
-
+## 2. Commands
 ```bash
 just check                                              # ruff + ast-grep + zizmor + gitleaks + unittest
 prek run --all-files                                    # pre-commit / prek hooks
-ast-grep scan --config sgconfig.yml                     # zero-self-invention structural rules
-zizmor --strict-collection --offline .github/workflows/ # workflow security audit
-gitleaks dir --redact .                                 # secret & hardcoded home-path scan
 ```
