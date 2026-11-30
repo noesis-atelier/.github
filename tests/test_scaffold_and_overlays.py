@@ -108,7 +108,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["pinned_toolchain"]["opencode"], "2.4.3")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["noesis"],
-            "f07c510c03c38a6d106850bb7895b32c143c87c5",
+            "b7361423998d6c900b5736c442ca3d7c6371cffb",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["native_agent_stack_dot_github"],

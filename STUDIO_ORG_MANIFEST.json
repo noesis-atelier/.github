@@ -5,7 +5,7 @@
   "staging_repo_name": "studio-org-dot-github",
   "target_repo_name": ".github",
   "verified_ecosystem_commits": {
-    "noesis": "f07c510c03c38a6d106850bb7895b32c143c87c5",
+    "noesis": "b7361423998d6c900b5736c442ca3d7c6371cffb",
     "native_agent_stack_dot_github": "fff892d43206a6b14fb5d9f5c2c96dada0ce7351",
     "mac_sota_ecosystem": "114a9d0073bd7db4e6ef656179eba87466771ae4",
     "mac_sota_ecosystem_pr15": "4c3c74c5",
