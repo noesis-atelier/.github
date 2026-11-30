@@ -6,8 +6,16 @@
   "target_repo_name": ".github",
   "verified_ecosystem_commits": {
     "noesis": "5a59ce27",
-    "compounding_research": "05184e72",
-    "compounding_research_adr": "ADR-0009",
+    "mac_sota_ecosystem": "669a0604",
+    "mac_sota_ecosystem_pr15": "4c3c74c5",
+    "compounding_research": "60024a99",
+    "compounding_research_adr": "ADR-0010",
+    "week9_pixel_studio": "9a9c23a5",
+    "illustration_studio": "f5c276fc",
+    "librarium": "752668de",
+    "librarium_course": "f562603d",
+    "nas_ops": "fdf38c67",
+    "phoyo": "3dcf8304",
     "agy_sota_convergence": "9c6a8f9",
     "ai_systems_lab": "0960168",
     "systems_design_lab": "701acee"
@@ -48,6 +56,7 @@
       ],
       "repositories": [
         "noesis-atelier/td-studio",
+        "noesis-atelier/illustration-studio",
         "noesis-atelier/librarium",
         "noesis-atelier/librarium-course",
         "noesis-atelier/phoyo",

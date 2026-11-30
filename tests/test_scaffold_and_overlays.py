@@ -80,6 +80,17 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             manifest["architecture_model"]["tier_2_private_domain_vault"]["visibility"],
             "PRIVATE",
         )
+        self.assertEqual(
+            set(manifest["architecture_model"]["tier_2_private_domain_vault"]["repositories"]),
+            {
+                "noesis-atelier/td-studio",
+                "noesis-atelier/illustration-studio",
+                "noesis-atelier/librarium",
+                "noesis-atelier/librarium-course",
+                "noesis-atelier/phoyo",
+                "noesis-atelier/nas-ops",
+            },
+        )
         self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.281")
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
         self.assertEqual(manifest["tier0_foundation_rule"]["mcp_parity"]["parity_count"], "6/6")
@@ -88,7 +99,16 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertIn("omniroute", manifest["tier0_foundation_rule"]["retired_shims"])
         self.assertNotIn("omp", manifest["pinned_toolchain"])
         self.assertEqual(manifest["verified_ecosystem_commits"]["noesis"], "5a59ce27")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "05184e72")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"], "669a0604")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "60024a99")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["week9_pixel_studio"], "9a9c23a5")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["illustration_studio"], "f5c276fc")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium"], "752668de")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium_course"], "f562603d")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["nas_ops"], "fdf38c67")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["phoyo"], "3dcf8304")
         self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "9c6a8f9")
         self.assertFalse((ROOT / ".omp").exists())
         self.assertNotIn("omniroute", (ROOT / "opencode.json").read_text(encoding="utf-8").lower())
