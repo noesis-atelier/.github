@@ -169,7 +169,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 self.assertIn("step-security/harden-runner@", text)
             for match in re.finditer(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", text, re.MULTILINE):
                 ref = match.group(1)
-                if ref.startswith("$/"):
+                if ref.startswith(("./.github/workflows/", "$/.github/workflows/")):
                     continue
                 self.assertIn("@", ref, f"Unpinned action in {wf.name}: {ref}")
                 sha = ref.split("@", 1)[1]
