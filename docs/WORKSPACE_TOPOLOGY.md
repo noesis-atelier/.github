@@ -1,0 +1,58 @@
+# Workspace Topology & Two-Ecosystem Isolation Architecture
+
+**Authority:** [ADR-0002](adr/ADR-0002-two-ecosystem-isolation-and-proportional-harness-profiles.md) · [`STUDIO_ORG_MANIFEST.json`](../STUDIO_ORG_MANIFEST.json)
+
+## 1. Boundary Overview
+
+```text
++------------------------------------------------------------------------------+
+| Shared Global Layer-A: Domain-Neutral SOTA Harness Foundation                |
+| CHARTER.md · core skills · codebase-memory-mcp · xerj · mise · uv · prek     |
+| ruff · ty · ast-grep · gitleaks · zizmor · orca 1.4.281                      |
+| mac-sota-ecosystem · agy-sota-convergence  (0 trading bleed, 0 TD bleed)     |
++--------------------------------------+---------------------------------------+
+                                       |
+         +-----------------------------+-----------------------------+
+         |                                                           |
+         v                                                           v
++----------------------------------------+   +---------------------------------+
+| Ecosystem 1: Trading (Isolated)        |   | Ecosystem 2: Studio & Research  |
+| - seathatflowsinourveins/noesis        |   | - noesis-atelier/* (T1 & T2)    |
+| - native-agent-stack/.github           |   | - Air-Gapped Local Vaults       |
+| - market-data/, upstream/, tier0-quant |   |   (0 remotes, chmod 700)        |
++--------------------+-------------------+   +----------------+----------------+
+                     |                                        ^
+                     | One-way PIT JSON ONLY                  |
+                     | tier0.conviction-universe-rank.v1      |
+                     | (<= 2026-10-15, MAC_BROKER_PORTS=0)    |
+                     +----------------------------------------+
+```
+
+## 2. Shared Global Layer-A (`SOTA Harness Foundation`)
+
+- Strictly domain-neutral workstation bootstrap and hygiene verification.
+- Contains **zero** trading broker ports (`4001`, `4002`, `7496`, `7497`), strategy symbols, or TouchDesigner-specific node/MCP bindings.
+- Maintained in `seathatflowsinourveins/mac-sota-ecosystem` and `seathatflowsinourveins/agy-sota-convergence`.
+
+## 3. Ecosystem 1 — Main Trading Ecosystem (Isolated)
+
+- Repositories & directories: `seathatflowsinourveins/noesis`, `native-agent-stack/.github`, `market-data/`, `upstream/`, and cold `tier0-quant`.
+- Cross-boundary interaction with Ecosystem 2 is limited exclusively to a read-only, schema-versioned one-way PIT JSON artifact (`tier0.conviction-universe-rank.v1`, PIT `<= 2026-10-15`) with `MAC_BROKER_PORTS=0`.
+
+## 4. Ecosystem 2 — Non-Trading Personal, Studio & Research (`noesis-atelier` + Air-Gapped Vaults)
+
+### Two-Tier Org Visibility & CI Split (ADR-0001)
+
+| Tier | Visibility | GitHub Actions Policy | Repositories |
+|---|---|---|---|
+| **Tier 1** | `PUBLIC` | Unlimited free CI (`40-char` SHA-pinned workflows + `protect-main`) | `.github`, `compounding-research`, `week9-pixel-studio`, `week10-sound-studio`, `week11-sound-lab` |
+| **Tier 2** | `PRIVATE` | Actions disabled (`0` private minutes burn; local `prek` + `just check`) | `td-studio`, `librarium`, `librarium-course`, `illustration-studio`, `nas-ops`, `phoyo` |
+| **Air-Gapped** | Local-only | `0` git remotes, `chmod 700`, executable `.git/hooks/pre-push`, local gates | `Personal/studio`, `private-research/ai-systems-lab`, `private-research/systems-design-lab` |
+
+### Proportional Harness Profiles (ADR-0002)
+
+| Profile | Boilerplate Scope | Repositories |
+|---|---|---|
+| **`Tier-Light`** (`--profile light`) | Concise few-line `AGENTS.md`, `CLAUDE.md -> @AGENTS.md`, `GEMINI.md -> AGENTS.md`, `justfile`, `.pre-commit-config.yaml` (`prek`), `.gitleaks.toml`, `UPSTREAM.md`, `upstream-map.toml`, minimal smoke test | `noesis-atelier/nas-ops`, `noesis-atelier/phoyo` |
+| **`Tier-Standard`** (`--profile standard`) | Multi-runtime root, `mise.toml`, `UPSTREAM.md`, `upstream-map.toml`, `UPSTREAM_SKILLS_LOCK.json`, domain tests (`ruff`/`pytest` or `npm test`), `just check`, `prek`, `gitleaks`, `docs/adr/CATALOG.md` | `noesis-atelier/week9-pixel-studio`, `noesis-atelier/week10-sound-studio`, `noesis-atelier/week11-sound-lab`, `noesis-atelier/librarium`, `noesis-atelier/librarium-course` |
+| **`Tier-Advanced`** (`--profile advanced`) | Full native-LLM plugin, project-local MCP parity (`6/6`), generated workers (`3/3`), custom skills, `ast-grep` rules (`rules/`), `orca.yaml` (`1.4.281`), `zizmor`, evals, compounding loop | `noesis-atelier/td-studio`, `noesis-atelier/compounding-research`, `noesis-atelier/illustration-studio`, `private-research/ai-systems-lab`, `private-research/systems-design-lab`, `Personal/studio` (plus `noesis-atelier/.github` control plane) |

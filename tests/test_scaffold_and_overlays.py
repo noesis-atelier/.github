@@ -110,6 +110,38 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["verified_ecosystem_commits"]["nas_ops"], "fdf38c67")
         self.assertEqual(manifest["verified_ecosystem_commits"]["phoyo"], "3dcf8304")
         self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "9c6a8f9")
+        self.assertEqual(manifest["two_ecosystem_boundary"]["adr"], "ADR-0002")
+        self.assertEqual(
+            manifest["two_ecosystem_boundary"]["ecosystem_1_trading_isolated"]["sole_ecosystem_2_interface"][
+                "schema_version"
+            ],
+            "tier0.conviction-universe-rank.v1",
+        )
+        self.assertEqual(
+            set(manifest["harness_profiles"]["profiles"].keys()),
+            {"light", "standard", "advanced"},
+        )
+        self.assertIn(
+            "noesis-atelier/nas-ops", manifest["harness_profiles"]["profiles"]["light"]["repositories"]
+        )
+        self.assertIn(
+            "noesis-atelier/week9-pixel-studio",
+            manifest["harness_profiles"]["profiles"]["standard"]["repositories"],
+        )
+        self.assertIn(
+            "noesis-atelier/illustration-studio",
+            manifest["harness_profiles"]["profiles"]["advanced"]["repositories"],
+        )
+        self.assertTrue((ROOT / "docs" / "WORKSPACE_TOPOLOGY.md").is_file())
+        self.assertTrue(
+            (
+                ROOT
+                / "docs"
+                / "adr"
+                / "ADR-0002-two-ecosystem-isolation-and-proportional-harness-profiles.md"
+            ).is_file()
+        )
+        self.assertIn("ADR-0002", (ROOT / "docs" / "adr" / "CATALOG.md").read_text(encoding="utf-8"))
         self.assertFalse((ROOT / ".omp").exists())
         self.assertNotIn("omniroute", (ROOT / "opencode.json").read_text(encoding="utf-8").lower())
         scaffold.validate_manifest_and_repo(ROOT)
@@ -209,6 +241,86 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                     )
                     self.assertEqual(res_gl.returncode, 0, res_gl.stdout + res_gl.stderr)
                 if zizmor_bin:
+                    res_zm = subprocess.run(
+                        [zizmor_bin, "--strict-collection", "--offline", ".github/workflows/"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_zm.returncode, 0, res_zm.stdout + res_zm.stderr)
+
+    def test_scaffold_profiles_light_standard_advanced(self) -> None:
+        ruff_bin = _resolve_tool("ruff")
+        gitleaks_bin = _resolve_tool("gitleaks")
+        zizmor_bin = _resolve_tool("zizmor")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            for profile in ("light", "standard", "advanced"):
+                target = tmp_path / f"prof-{profile}"
+                out = scaffold.scaffold_project(
+                    name=f"demo-{profile}",
+                    overlay_id="personal-utilities",
+                    output_dir=target,
+                    profile=profile,
+                )
+                self.assertEqual(out, target.resolve())
+                scaffold.validate_manifest_and_repo(target, profile=profile)
+
+                if profile == "light":
+                    self.assertLessEqual((target / "AGENTS.md").stat().st_size, 2000)
+                    for omitted in (
+                        ".mcp.json",
+                        ".claude",
+                        ".codex",
+                        ".gemini",
+                        ".pi",
+                        "opencode.json",
+                        "orca.yaml",
+                    ):
+                        self.assertFalse(
+                            (target / omitted).exists(), f"{omitted} must not exist in light profile"
+                        )
+                elif profile == "standard":
+                    self.assertTrue((target / "mise.toml").is_file())
+                    self.assertTrue((target / ".github" / "workflows" / "ci.yml").is_file())
+                    for omitted in (".mcp.json", ".claude/agents", "opencode.json", "orca.yaml"):
+                        self.assertFalse(
+                            (target / omitted).exists(), f"{omitted} must not exist in standard profile"
+                        )
+                else:
+                    self.assertTrue((target / ".mcp.json").is_file())
+                    self.assertTrue((target / "orca.yaml").is_file())
+                    self.assertTrue((target / "rules" / "zero_self_invention.yml").is_file())
+
+                res_test = subprocess.run(
+                    [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                    cwd=target,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(res_test.returncode, 0, res_test.stdout + res_test.stderr)
+                if ruff_bin:
+                    res_ruff = subprocess.run(
+                        [ruff_bin, "check", "--no-cache", "."],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_ruff.returncode, 0, res_ruff.stdout + res_ruff.stderr)
+                if gitleaks_bin:
+                    res_gl = subprocess.run(
+                        [gitleaks_bin, "dir", "--redact", "."],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_gl.returncode, 0, res_gl.stdout + res_gl.stderr)
+                if profile in ("standard", "advanced") and zizmor_bin:
                     res_zm = subprocess.run(
                         [zizmor_bin, "--strict-collection", "--offline", ".github/workflows/"],
                         cwd=target,

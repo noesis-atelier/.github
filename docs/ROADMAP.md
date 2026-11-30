@@ -41,3 +41,11 @@
 - **`noesis-atelier/compounding-research` (`60024a99`, PR `#2` — MERGED):** Added `ADR-0010` tri-lane Track-A architecture (`Lane T1` `topics/trading-technical-microstructure/`, `Lane T2` `topics/trading-market-incentives/`, `Lane T3` `topics/trading-non-market-catalysts/`), offline Marimo notebook `notebooks/trading_tri_lane_research.py` (`marimo check --strict`, PIT `<= 2026-10-15`, `tier0.conviction-universe-rank.v1` export), `src/sota_convergence/` `+0` LOC (`1,197/1,200`), `10/12` ADRs, manifest `sha256=e65f3db40d22fb4f03266350f22b141b754f8d2811e9b300c896fc0f8a6dae8d`, `13/13` gates (`412 passed, 6 skipped`).
 - **`noesis-atelier/week9-pixel-studio` (`9a9c23a5`, PR `#4` — MERGED):** Fixed macOS/CI `npm test` (`176/176` passing without mutating tracked files, `4/4` CI green, `zizmor 0`, `gitleaks 0`).
 - **Tier-2 Private `just check` + `prek` Parity (`6/6` Private Vaults):** Created `noesis-atelier/illustration-studio` (`f5c276fc`, `3/3` unittest) and verified `prek` hook + `just check` green across `librarium` (`752668de`, `28` pytest), `librarium-course` (`f562603d`, `29` pytest), `nas-ops` (`fdf38c67`, `7` unittest), and `phoyo` (`3dcf8304`, `7` unittest).
+
+---
+
+## Wave H — Two-Ecosystem Isolation & Proportional Harness Profiles (`ADR-0002`)
+
+- **`noesis-atelier/.github` (`ADR-0002` — Two-Ecosystem Isolation & Proportional Harness Profiles):**
+  - Codified strict 3-layer isolation (`Shared Global Layer-A` / `Ecosystem 1` Trading with one-way PIT JSON `tier0.conviction-universe-rank.v1 <= 2026-10-15` / `Ecosystem 2` Non-Trading Studio & Research) in `docs/adr/ADR-0002-two-ecosystem-isolation-and-proportional-harness-profiles.md` and `docs/WORKSPACE_TOPOLOGY.md`.
+  - Registered `two_ecosystem_boundary` and `harness_profiles` (`light`, `standard`, `advanced`) in `STUDIO_ORG_MANIFEST.json`, and extended `scripts/scaffold_tier0_repo.py` with `--profile {light,standard,advanced}`.
