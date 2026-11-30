@@ -632,7 +632,9 @@ def validate_manifest_and_repo(
 
     t0_rule = manifest["tier0_foundation_rule"]
     agents_md = repo_dir / "AGENTS.md"
+    assert not agents_md.is_symlink(), "AGENTS.md must be a regular file, not a symlink"
     assert agents_md.is_file(), "Missing AGENTS.md"
+    assert agents_md.resolve().is_relative_to(repo_dir.resolve()), "AGENTS.md escapes repository root"
     agents_text = agents_md.read_text(encoding="utf-8")
     assert agents_md.stat().st_size <= t0_rule["agents_md_max_bytes"], (
         f"AGENTS.md exceeds {t0_rule['agents_md_max_bytes']}B guard"
@@ -650,7 +652,9 @@ def validate_manifest_and_repo(
     assert (repo_dir / "UPSTREAM.md").is_file()
     assert (repo_dir / "upstream-map.toml").is_file()
     assert (repo_dir / "justfile").is_file()
-    assert (repo_dir / ".pre-commit-config.yaml").is_file()
+    assert (repo_dir / ".pre-commit-config.yaml").is_file() or (repo_dir / "prek.toml").is_file(), (
+        "Missing .pre-commit-config.yaml or prek.toml"
+    )
     assert (repo_dir / ".gitleaks.toml").is_file()
 
     for banned_rel in t0_rule["banned_in_repo_artifacts"]:
