@@ -1,6 +1,6 @@
 # Studio Org Control Plane (`noesis-atelier/.github`)
 
-Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`) across all 7 active supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `pi`; `omp`/`qmd`/`omniroute`/`omc`/`omx`/`muse`/`dsh` retired per `agy-sota-convergence` `9c6a8f9`).
+Canonical AAIF agent SSOT for `noesis-atelier/.github` (`studio-org-dot-github`) across all 7 active supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `1.4.281`, `pi`; `omp`/`qmd`/`omc`/`omx`/`muse`/`dsh` retired per `agy-sota-convergence` `76df7601`; pinned loopback `omniroute@3.8.54` allowed per owner intent).
 
 ## 1. Single Rule: LLM-Native Seamless Advanced Workflow Foundation
 

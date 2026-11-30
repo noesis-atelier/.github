@@ -9,7 +9,7 @@
 
 - **`native-agent-stack/.github` (PR `#27`, `4dd1382c` — MERGED):** Promoted `noesis`, `mac-sota-ecosystem`, and `agy-sota-convergence` into active governance; purged legacy `quantstats`/`vectorbt` pins from `UPSTREAM.md` and `upstream-map.toml`; closed CodeQL Alert `#2` (`fixed`).
 - **Archived Actions Firewall:** Disabled GitHub Actions (`actions/permissions.enabled=false`) across `10/10` archived legacy/superseded repos (`8` `native-agent-stack/*` + `tier0-quant` + `sota-research-convergence`).
-- **`seathatflowsinourveins/agy-sota-convergence` (PR `#3` + PR `#6` `9c6a8f9` — MERGED):** Aligned `agy 1.5.20` parity and retired global shims (`omp`, `qmd`, `omniroute`, `omc`, `omx`, `muse`, `dsh`) + `^com\.mac-sota\.` LaunchAgents fail-closed (`18/18` manifest checks, `84/84` tests).
+- **`seathatflowsinourveins/agy-sota-convergence` (PR `#3` + PR `#6` + PR `#8` `76df7601` — MERGED):** Aligned `agy 1.5.20` parity, retired global shims (`omp`, `qmd`, `omc`, `omx`, `muse`, `dsh`) + `^com\.mac-sota\.` LaunchAgents fail-closed, and restored pinned passwordless loopback `omniroute@3.8.54` (`127.0.0.1:20128`) per Rule 4 owner intent (`18/18` manifest checks, `84/84` tests).
 - **`seathatflowsinourveins/mac-sota-ecosystem` (`669a0604`, PR `#15` `4c3c74c5` + PR `#16` — MERGED):** `sha_pinning_required=true`, `protect-main` ruleset `#28352960` active, `52/52` pytest & `just doctor` `PASS=32 WARN=0 FAIL=0`, `MAC_BROKER_PORTS=0`.
 
 ---

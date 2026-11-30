@@ -654,7 +654,8 @@ def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> Non
             assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
         codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
         opencode_raw = (repo_dir / "opencode.json").read_text(encoding="utf-8")
-        assert "omniroute" not in opencode_raw.lower(), "Retired omniroute provider found in opencode.json"
+        for retired in ("oh-my-pi", "qmd", "dsh"):
+            assert retired not in opencode_raw.lower(), f"Retired {retired} provider found in opencode.json"
         opencode_json = json.loads(opencode_raw)
         expected_servers = set(manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"].keys())
         assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers

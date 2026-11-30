@@ -41,7 +41,8 @@ class TestTier0FoundationSmoke(unittest.TestCase):
         codex_data = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
         codex_servers = set(codex_data.get("mcp_servers", {}).keys())
         opencode_raw = (ROOT / "opencode.json").read_text(encoding="utf-8")
-        self.assertNotIn("omniroute", opencode_raw.lower())
+        for retired in ("oh-my-pi", "qmd", "dsh"):
+            self.assertNotIn(retired, opencode_raw.lower())
         opencode_data = json.loads(opencode_raw)
         opencode_servers = set(opencode_data.get("mcp", {}).get("servers", {}).keys())
         self.assertEqual(codex_servers, opencode_servers)
