@@ -69,6 +69,91 @@
       ]
     }
   },
+  "two_ecosystem_boundary": {
+    "adr": "ADR-0002",
+    "shared_global_layer_a": {
+      "name": "SOTA Harness Foundation",
+      "zero_trading_bleed": true,
+      "zero_td_bleed": true,
+      "repositories": [
+        "seathatflowsinourveins/mac-sota-ecosystem",
+        "seathatflowsinourveins/agy-sota-convergence"
+      ],
+      "core_tools": [
+        "CHARTER.md",
+        "codebase-memory-mcp",
+        "xerj",
+        "mise",
+        "uv",
+        "prek",
+        "ruff",
+        "ty",
+        "ast-grep",
+        "gitleaks",
+        "zizmor",
+        "orca"
+      ]
+    },
+    "ecosystem_1_trading_isolated": {
+      "name": "Main Trading Ecosystem",
+      "repositories_and_paths": [
+        "seathatflowsinourveins/noesis",
+        "native-agent-stack/.github",
+        "market-data/",
+        "upstream/",
+        "tier0-quant"
+      ],
+      "sole_ecosystem_2_interface": {
+        "direction": "one_way_pit_json",
+        "schema_version": "tier0.conviction-universe-rank.v1",
+        "pit_cutoff": "2026-10-15",
+        "mac_broker_ports": 0
+      }
+    },
+    "ecosystem_2_non_trading_studio_and_research": {
+      "name": "Non-Trading Personal, Studio & Research Ecosystem",
+      "org": "noesis-atelier",
+      "includes_air_gapped_vaults": true
+    }
+  },
+  "harness_profiles": {
+    "adr": "ADR-0002",
+    "default_profile": "advanced",
+    "control_plane": "noesis-atelier/.github",
+    "profiles": {
+      "light": {
+        "name": "Tier-Light",
+        "description": "Lean few-line AGENTS.md, pointers, just check, prek, gitleaks, UPSTREAM.md, upstream-map.toml, and minimal smoke test without multi-agent/MCP/orca boilerplate.",
+        "repositories": [
+          "noesis-atelier/nas-ops",
+          "noesis-atelier/phoyo"
+        ]
+      },
+      "standard": {
+        "name": "Tier-Standard",
+        "description": "Clean multi-runtime AAIF root, domain tests (ruff/pytest or npm test), prek, gitleaks, mise.toml, UPSTREAM_SKILLS_LOCK.json, and ADR catalog.",
+        "repositories": [
+          "noesis-atelier/week9-pixel-studio",
+          "noesis-atelier/week10-sound-studio",
+          "noesis-atelier/week11-sound-lab",
+          "noesis-atelier/librarium",
+          "noesis-atelier/librarium-course"
+        ]
+      },
+      "advanced": {
+        "name": "Tier-Advanced",
+        "description": "Full native-LLM plugin, project-local 6/6 stdio MCPs, 3/3 generated workers, custom skills, ast-grep, orca 1.4.281, evals, and compounding loop.",
+        "repositories": [
+          "noesis-atelier/td-studio",
+          "noesis-atelier/compounding-research",
+          "noesis-atelier/illustration-studio",
+          "private-research/ai-systems-lab",
+          "private-research/systems-design-lab",
+          "Personal/studio"
+        ]
+      }
+    }
+  },
   "tier0_foundation_rule": {
     "name": "LLM-Native Seamless Advanced Workflow Foundation Rule",
     "single_instruction_source": "AGENTS.md",

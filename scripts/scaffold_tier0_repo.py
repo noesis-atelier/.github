@@ -35,6 +35,193 @@ OSI_ALLOWLIST = {
 }
 
 EFFORT_TO_OPENCODE_STEPS = {"low": 15, "medium": 25, "high": 30, "xhigh": 40}
+HARNESS_PROFILES = ("light", "standard", "advanced")
+
+_LIGHT_AGENTS_TMPL = """# {{PROJECT_NAME}} (`{{OVERLAY_ID}}`)
+
+Lean Tier-Light AAIF SSOT (`{{OVERLAY_TITLE}}`; `CLAUDE.md` -> `@AGENTS.md`, `GEMINI.md` -> `AGENTS.md`).
+
+- **SPDX-OSI Only:** Use OSI-approved dependencies in `UPSTREAM.md` and `upstream-map.toml`.
+- **Verify Locally:** Run `just check` (`ruff`, `gitleaks`, `unittest`) and `prek run --all-files`.
+"""
+
+_LIGHT_JUSTFILE_TMPL = """# {{PROJECT_NAME}} ({{OVERLAY_ID}}) — Tier-Light Task Runner (`just`)
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+lint:
+    ruff check .
+
+gitleaks:
+    gitleaks dir --redact .
+
+test:
+    python3 -m unittest discover -s tests -v
+
+check: lint gitleaks test
+"""
+
+_STANDARD_JUSTFILE_TMPL = """# {{PROJECT_NAME}} ({{OVERLAY_ID}}) — Tier-Standard Task Runner (`just`)
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+lint:
+    ruff check .
+
+fmt:
+    ruff format src tests
+
+fmt-check:
+    ruff format --check src tests
+
+zizmor:
+    zizmor --strict-collection --offline .github/workflows/
+
+gitleaks:
+    gitleaks dir --redact .
+
+test:
+    python3 -m unittest discover -s tests -v
+
+check: lint fmt-check zizmor gitleaks test
+"""
+
+_LIGHT_PRECOMMIT_TMPL = """repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-toml
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    hooks:
+      - id: ruff-check
+        files: ^(src|tests|scripts)/
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+"""
+
+_STANDARD_PRECOMMIT_TMPL = """repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-json
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    hooks:
+      - id: ruff-check
+        files: ^(src|tests|scripts)/
+      - id: ruff-format
+        args: [--check]
+        files: ^(src|tests|scripts)/
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    hooks:
+      - id: zizmor
+        args: [--no-progress, --offline, --strict-collection, --persona=pedantic]
+"""
+
+_LIGHT_SMOKE_TEST_TMPL = '''"""Smoke tests verifying Tier-Light LLM-Native scaffold invariants."""
+
+from __future__ import annotations
+
+import pathlib
+import tomllib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class TestTier0LightSmoke(unittest.TestCase):
+    """Validate lean Tier-Light AAIF files and zero banned harness artifacts."""
+
+    def test_aaif_and_upstream_pointers(self) -> None:
+        agents = ROOT / "AGENTS.md"
+        self.assertTrue(agents.is_file())
+        self.assertLessEqual(agents.stat().st_size, 2000)
+        claude = ROOT / "CLAUDE.md"
+        self.assertTrue(claude.read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"))
+        self.assertTrue((ROOT / "GEMINI.md").exists())
+        self.assertTrue((ROOT / "UPSTREAM.md").is_file())
+        tomllib.loads((ROOT / "upstream-map.toml").read_text(encoding="utf-8"))
+
+    def test_zero_banned_or_heavy_boilerplate(self) -> None:
+        for rel in (
+            ".codex/hooks.json",
+            ".claude/CLAUDE.md",
+            ".claude/rules",
+            ".omp",
+            ".omp/mcp.json",
+            ".omc",
+            ".mcp.json",
+            "opencode.json",
+            "orca.yaml",
+        ):
+            self.assertFalse((ROOT / rel).exists(), f"Unexpected artifact in Tier-Light: {rel}")
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+_STANDARD_SMOKE_TEST_TMPL = '''"""Smoke tests verifying Tier-Standard LLM-Native scaffold invariants."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import tomllib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class TestTier0StandardSmoke(unittest.TestCase):
+    """Validate Tier-Standard AAIF files, manifests, and zero heavy boilerplate."""
+
+    def test_aaif_and_manifests(self) -> None:
+        agents = ROOT / "AGENTS.md"
+        self.assertTrue(agents.is_file())
+        self.assertLessEqual(agents.stat().st_size, 20000)
+        self.assertTrue((ROOT / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"))
+        self.assertTrue((ROOT / "GEMINI.md").exists())
+        self.assertTrue((ROOT / "UPSTREAM.md").is_file())
+        self.assertTrue((ROOT / "docs" / "adr" / "CATALOG.md").is_file())
+        self.assertTrue((ROOT / ".github" / "workflows" / "ci.yml").is_file())
+        tomllib.loads((ROOT / "upstream-map.toml").read_text(encoding="utf-8"))
+        tomllib.loads((ROOT / "mise.toml").read_text(encoding="utf-8"))
+        json.loads((ROOT / "UPSTREAM_SKILLS_LOCK.json").read_text(encoding="utf-8"))
+
+    def test_zero_banned_or_advanced_only_boilerplate(self) -> None:
+        for rel in (
+            ".codex/hooks.json",
+            ".claude/CLAUDE.md",
+            ".claude/rules",
+            ".omp",
+            ".omp/mcp.json",
+            ".omc",
+            ".mcp.json",
+            "opencode.json",
+            "orca.yaml",
+        ):
+            self.assertFalse((ROOT / rel).exists(), f"Unexpected artifact in Tier-Standard: {rel}")
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -287,8 +474,12 @@ def scaffold_project(
     org_slug: str = "noesis-atelier",
     overwrite: bool = False,
     git_init: bool = False,
+    profile: str = "advanced",
 ) -> Path:
-    """Generate a complete Tier-0 compliant project repository for the selected overlay."""
+    """Generate a Tier-0 compliant project repository for the selected overlay and profile."""
+    if profile not in HARNESS_PROFILES:
+        raise ValueError(f"Unknown profile '{profile}'. Valid profiles: {', '.join(HARNESS_PROFILES)}")
+
     output_dir = output_dir.resolve()
     manifest = load_json(MANIFEST_PATH)
     overlays = load_json(OVERLAYS_PATH)
@@ -340,40 +531,71 @@ def scaffold_project(
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Render templates/tier0-project-scaffold/**/*.tmpl
+    # Render templates/tier0-project-scaffold/**/*.tmpl (profile-filtered)
+    light_skip = {
+        ".github/workflows/ci.yml",
+        "UPSTREAM_SKILLS_LOCK.json",
+        "docs/adr/CATALOG.md",
+        "mise.toml",
+        "orca.yaml",
+    }
+    standard_skip = {"orca.yaml"}
+    profile_overrides: dict[str, dict[str, str]] = {
+        "light": {
+            "AGENTS.md": _LIGHT_AGENTS_TMPL,
+            "justfile": _LIGHT_JUSTFILE_TMPL,
+            ".pre-commit-config.yaml": _LIGHT_PRECOMMIT_TMPL,
+            "tests/test_foundation_smoke.py": _LIGHT_SMOKE_TEST_TMPL,
+        },
+        "standard": {
+            "justfile": _STANDARD_JUSTFILE_TMPL,
+            ".pre-commit-config.yaml": _STANDARD_PRECOMMIT_TMPL,
+            "tests/test_foundation_smoke.py": _STANDARD_SMOKE_TEST_TMPL,
+        },
+        "advanced": {},
+    }
+    skip_set = light_skip if profile == "light" else (standard_skip if profile == "standard" else set())
+    overrides = profile_overrides[profile]
+
     pkg_name = _slug_to_ident(name)
     for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
         rel = tmpl_path.relative_to(TEMPLATE_DIR)
         rel_str = rel.as_posix()[:-5]  # strip .tmpl
-        if rel_str == "src/__init__.py":
-            dest = output_dir / "src" / pkg_name / "__init__.py"
-        else:
-            dest = output_dir / rel_str
+        if rel_str in skip_set:
+            continue
+        dest = (
+            output_dir / "src" / pkg_name / "__init__.py"
+            if rel_str == "src/__init__.py"
+            else output_dir / rel_str
+        )
         dest.parent.mkdir(parents=True, exist_ok=True)
-        rendered = _render_template(tmpl_path.read_text(encoding="utf-8"), replacements)
+        raw_tmpl = overrides.get(rel_str, tmpl_path.read_text(encoding="utf-8"))
+        rendered = _render_template(raw_tmpl, replacements)
         dest.write_text(rendered, encoding="utf-8")
         if dest.suffix == ".sh":
             os.chmod(dest, 0o755)
 
-    # Copy shared Tier-0 policy files & canonical Claude agent definitions
-    for shared_rel in ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]:
+    # Copy profile-appropriate shared Tier-0 policy files & worker configs
+    shared_files = [".gitleaks.toml"]
+    if profile == "advanced":
+        shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
+    for shared_rel in shared_files:
         src = REPO_ROOT / shared_rel
         dst = output_dir / shared_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
-
-    claude_agents_dst = output_dir / ".claude" / "agents"
-    claude_agents_dst.mkdir(parents=True, exist_ok=True)
-    for agent_md in sorted((REPO_ROOT / ".claude" / "agents").glob("*.md")):
-        shutil.copy2(agent_md, claude_agents_dst / agent_md.name)
 
     # Symlink GEMINI.md -> AGENTS.md
     gemini_link = output_dir / "GEMINI.md"
     if not gemini_link.exists():
         gemini_link.symlink_to("AGENTS.md")
 
-    # Generate 4/4 runtime workers + 6/6 stdio MCP parity configs
-    sync_runtime_workers_and_mcp(output_dir, manifest)
+    if profile == "advanced":
+        claude_agents_dst = output_dir / ".claude" / "agents"
+        claude_agents_dst.mkdir(parents=True, exist_ok=True)
+        for agent_md in sorted((REPO_ROOT / ".claude" / "agents").glob("*.md")):
+            shutil.copy2(agent_md, claude_agents_dst / agent_md.name)
+        sync_runtime_workers_and_mcp(output_dir, manifest)
 
     if git_init:
         subprocess.run(["git", "-C", str(output_dir), "init", "-b", "main"], check=True, capture_output=True)
@@ -381,12 +603,17 @@ def scaffold_project(
     return output_dir
 
 
-def validate_manifest_and_repo(repo_dir: Path) -> None:
+def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> None:
     """Validate STUDIO_ORG_MANIFEST.json, STARRED_DOMAIN_OVERLAYS.json, and repo invariants."""
+    if profile not in HARNESS_PROFILES:
+        raise ValueError(f"Unknown profile '{profile}'. Valid profiles: {', '.join(HARNESS_PROFILES)}")
+
     manifest = load_json(MANIFEST_PATH)
     overlays = load_json(OVERLAYS_PATH)
 
     assert manifest["architecture_model"]["adr"] == "ADR-0001"
+    assert manifest["two_ecosystem_boundary"]["adr"] == "ADR-0002"
+    assert set(manifest["harness_profiles"]["profiles"].keys()) == set(HARNESS_PROFILES)
     expected_overlays = set(manifest["architecture_model"]["tier_2_private_domain_vault"]["domain_overlays"])
     assert expected_overlays == set(overlays["overlays"].keys())
     assert overlays["audit_summary"]["total_starred"] == 644
@@ -401,26 +628,42 @@ def validate_manifest_and_repo(repo_dir: Path) -> None:
     assert agents_md.stat().st_size <= manifest["tier0_foundation_rule"]["agents_md_max_bytes"]
     assert (repo_dir / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
     assert (repo_dir / "GEMINI.md").exists()
+    assert (repo_dir / "UPSTREAM.md").is_file()
+    assert (repo_dir / "upstream-map.toml").is_file()
+    assert (repo_dir / "justfile").is_file()
+    assert (repo_dir / ".pre-commit-config.yaml").is_file()
+    assert (repo_dir / ".gitleaks.toml").is_file()
 
     for banned_rel in manifest["tier0_foundation_rule"]["banned_in_repo_artifacts"]:
         assert not (repo_dir / banned_rel).exists(), f"Banned repo artifact found: {banned_rel}"
 
-    # Verify 6/6 MCP parity
-    for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
-        assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
-    codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
-    opencode_raw = (repo_dir / "opencode.json").read_text(encoding="utf-8")
-    assert "omniroute" not in opencode_raw.lower(), "Retired omniroute provider found in opencode.json"
-    opencode_json = json.loads(opencode_raw)
-    expected_servers = set(manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"].keys())
-    assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers
-    assert set(opencode_json.get("mcp", {}).get("servers", {}).keys()) == expected_servers
+    if profile in ("light", "standard"):
+        for heavy_rel in (".mcp.json", "opencode.json", "orca.yaml", ".claude/agents", ".codex/agents"):
+            assert not (repo_dir / heavy_rel).exists(), (
+                f"Heavy boilerplate unexpected in {profile}: {heavy_rel}"
+            )
 
-    # Verify 3/3 active runtime worker parity (retired .omp banned)
-    claude_roles = {p.stem for p in (repo_dir / ".claude" / "agents").glob("*.md")}
-    codex_roles = {p.stem for p in (repo_dir / ".codex" / "agents").glob("*.toml")}
-    oc_roles = set(opencode_json.get("agents", {}).keys())
-    assert claude_roles == codex_roles == oc_roles
+    if profile in ("standard", "advanced"):
+        assert (repo_dir / "mise.toml").is_file()
+        assert (repo_dir / "UPSTREAM_SKILLS_LOCK.json").is_file()
+        assert (repo_dir / "docs" / "adr" / "CATALOG.md").is_file()
+        assert (repo_dir / ".github" / "workflows" / "ci.yml").is_file()
+
+    if profile == "advanced":
+        for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
+            assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
+        codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
+        opencode_raw = (repo_dir / "opencode.json").read_text(encoding="utf-8")
+        assert "omniroute" not in opencode_raw.lower(), "Retired omniroute provider found in opencode.json"
+        opencode_json = json.loads(opencode_raw)
+        expected_servers = set(manifest["tier0_foundation_rule"]["mcp_parity"]["canonical_servers"].keys())
+        assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers
+        assert set(opencode_json.get("mcp", {}).get("servers", {}).keys()) == expected_servers
+
+        claude_roles = {p.stem for p in (repo_dir / ".claude" / "agents").glob("*.md")}
+        codex_roles = {p.stem for p in (repo_dir / ".codex" / "agents").glob("*.toml")}
+        oc_roles = set(opencode_json.get("agents", {}).keys())
+        assert claude_roles == codex_roles == oc_roles
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -439,6 +682,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--output", type=Path, help="Output directory for scaffolded repository")
     parser.add_argument("--org-slug", default="noesis-atelier", help="Target GitHub organization slug")
+    parser.add_argument(
+        "--profile",
+        choices=list(HARNESS_PROFILES),
+        default="advanced",
+        help="Proportional Tier-0 harness profile (light, standard, or advanced; default: advanced)",
+    )
     parser.add_argument("--overwrite", action="store_true", help="Replace non-empty output directory")
     parser.add_argument("--git-init", action="store_true", help="Initialize git repository on main")
     parser.add_argument(
@@ -468,8 +717,9 @@ def main(argv: list[str] | None = None) -> int:
             org_slug=args.org_slug,
             overwrite=args.overwrite,
             git_init=args.git_init,
+            profile=args.profile,
         )
-        print(f"SCAFFOLD_OK path={out} overlay={args.overlay}")
+        print(f"SCAFFOLD_OK path={out} overlay={args.overlay} profile={args.profile}")
         return 0
 
     parser.print_help()
