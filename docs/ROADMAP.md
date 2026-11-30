@@ -29,7 +29,7 @@
 1. **Tier-1 Public Open-Core (All 5 Green CI & Rulesets Active):**
    - `noesis-atelier/.github` (`7bc1bda4` + Wave G manifest sync), `compounding-research` (`60024a99`, PR `#2` `ADR-0010`), `week9-pixel-studio` (`9a9c23a5`, PR `#4`), `week10-sound-studio` (`8916642a`), `week11-sound-lab` (`522f263c`).
 2. **Tier-2 Private Vault (`6` Repos, `actions/permissions.enabled=false`, Local `prek` + `just check` Parity):**
-   - `td-studio` (`128c6080`), `illustration-studio` (`f5c276fc`, Orca ID `f9b252c3-b41f-40e3-9769-37d1f26c338c`), `librarium` (`752668de`), `librarium-course` (`f562603d`), `nas-ops` (`fdf38c67`), `phoyo` (`3dcf8304`).
+   - `td-studio` (`a10a63e` — Tier-Advanced plugin + `23` SHA-256 locked skills + `ast-grep` + `394` tests), `illustration-studio` (`72bb302`, Orca ID `f9b252c3-b41f-40e3-9769-37d1f26c338c`, `2` locked domain skills, `4/4` tests), `librarium` (`752668de`), `librarium-course` (`f562603d`), `nas-ops` (`fdf38c67`), `phoyo` (`3dcf8304`).
 3. **Air-Gapped Local-Only & Legacy Firewall (`0` Remotes, `chmod 700`):**
    - `private-research/ai-systems-lab` (`0960168`) and `private-research/systems-design-lab` (`701acee`) upgraded onto `ADR-0009` `sota_lab_runner` (`compounding-research@05184e72`), passing `[ALL 12 ISOLATED GATES PASSED]`.
    - `Personal/studio` hardened with `dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=True)` (`[ALL 12 STUDIO GATES PASSED]`).
@@ -40,7 +40,7 @@
 
 - **`noesis-atelier/compounding-research` (`60024a99`, PR `#2` — MERGED):** Added `ADR-0010` tri-lane Track-A architecture (`Lane T1` `topics/trading-technical-microstructure/`, `Lane T2` `topics/trading-market-incentives/`, `Lane T3` `topics/trading-non-market-catalysts/`), offline Marimo notebook `notebooks/trading_tri_lane_research.py` (`marimo check --strict`, PIT `<= 2026-10-15`, `tier0.conviction-universe-rank.v1` export), `src/sota_convergence/` `+0` LOC (`1,197/1,200`), `10/12` ADRs, manifest `sha256=e65f3db40d22fb4f03266350f22b141b754f8d2811e9b300c896fc0f8a6dae8d`, `13/13` gates (`412 passed, 6 skipped`).
 - **`noesis-atelier/week9-pixel-studio` (`9a9c23a5`, PR `#4` — MERGED):** Fixed macOS/CI `npm test` (`176/176` passing without mutating tracked files, `4/4` CI green, `zizmor 0`, `gitleaks 0`).
-- **Tier-2 Private `just check` + `prek` Parity (`6/6` Private Vaults):** Created `noesis-atelier/illustration-studio` (`f5c276fc`, `3/3` unittest) and verified `prek` hook + `just check` green across `librarium` (`752668de`, `28` pytest), `librarium-course` (`f562603d`, `29` pytest), `nas-ops` (`fdf38c67`, `7` unittest), and `phoyo` (`3dcf8304`, `7` unittest).
+- **Tier-2 Private `just check` + `prek` Parity (`6/6` Private Vaults):** Upgraded `td-studio` (`a10a63e`, `23` locked skills + `394 passed`), created `noesis-atelier/illustration-studio` (`72bb302`, `2` locked skills + `4/4` unittest + `just skills-eval` PASS), and verified `prek` hook + `just check` green across `librarium` (`752668de`, `28` pytest), `librarium-course` (`f562603d`, `29` pytest), `nas-ops` (`fdf38c67`, `7` unittest), and `phoyo` (`3dcf8304`, `7` unittest).
 
 ---
 
