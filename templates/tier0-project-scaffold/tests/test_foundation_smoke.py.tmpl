@@ -14,7 +14,10 @@ class TestTier0FoundationSmoke(unittest.TestCase):
     def test_aaif_and_pointers(self) -> None:
         agents = ROOT / "AGENTS.md"
         self.assertTrue(agents.is_file())
-        self.assertLessEqual(agents.stat().st_size, 20000)
+        agents_text = agents.read_text(encoding="utf-8")
+        self.assertLessEqual(len(agents_text.splitlines()), 45)
+        self.assertLessEqual(len(agents_text), 1600)
+        self.assertNotIn("<!--", agents_text)
         claude = ROOT / "CLAUDE.md"
         self.assertTrue(claude.read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"))
         self.assertTrue((ROOT / "GEMINI.md").exists())

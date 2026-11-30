@@ -57,8 +57,12 @@ jobs:
           root = pathlib.Path(".")
           agents = root / "AGENTS.md"
           assert agents.is_file(), "Missing AGENTS.md"
-          size = agents.stat().st_size
-          assert size <= 20000, f"AGENTS.md exceeds 20,000B guard: {size}"
+          agents_text = agents.read_text(encoding="utf-8")
+          lines = len(agents_text.splitlines())
+          chars = len(agents_text)
+          assert lines <= 45, f"AGENTS.md exceeds 45L strict guard: {lines}"
+          assert chars <= 1600, f"AGENTS.md exceeds 1,600c strict guard: {chars}"
+          assert "<!--" not in agents_text, "AGENTS.md contains forbidden HTML comment (<!--)"
 
           claude = root / "CLAUDE.md"
           assert claude.is_file(), "Missing CLAUDE.md"
@@ -87,5 +91,5 @@ jobs:
 
           catalog = root / "docs" / "adr" / "CATALOG.md"
           assert catalog.is_file(), "Missing docs/adr/CATALOG.md"
-          print(f"PASS: AAIF AGENTS.md ({size}B), CLAUDE.md pointer, 0 banned hooks, JSON/TOML & ADR catalog valid.")
+          print(f"PASS: AAIF AGENTS.md ({lines}L/{chars}c/0 <!--), CLAUDE.md pointer, 0 banned hooks, JSON/TOML & ADR catalog valid.")
           PY

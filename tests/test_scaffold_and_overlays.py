@@ -15,6 +15,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import check_upstream_drift as drift  # noqa: E402
 import scaffold_tier0_repo as scaffold  # noqa: E402
 
 SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -93,6 +94,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.281")
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
+        self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_lines"], 45)
+        self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_chars"], 1600)
+        self.assertTrue(manifest["tier0_foundation_rule"]["agents_md_forbid_html_comments"])
         self.assertEqual(manifest["tier0_foundation_rule"]["mcp_parity"]["parity_count"], "6/6")
         self.assertEqual(manifest["tier0_foundation_rule"]["runtime_workers"]["parity_required"], "3/3")
         self.assertEqual(
@@ -104,7 +108,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["pinned_toolchain"]["opencode"], "2.4.3")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["noesis"],
-            "abc4f2aa473007e842be6005d862f5c83b525529",
+            "79f3deedab20038180e767e3f1ae6ca1cf97f826",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["native_agent_stack_dot_github"],
@@ -112,29 +116,29 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
-            "b111e191e0cfc728552b98e361fbb437e0114561",
+            "8ee2df59f97da51e25e10775de5c8ea864d2a88c",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["compounding_research"],
-            "d35605e80e7621aef78006c765e4cc5e12c3f651",
+            "aae20f9c8f4359f01649d448fe2eec5e115f13c8",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week9_pixel_studio"],
-            "84aed64de7970ace654715dcf3e481a6a758f327",
+            "dec0ad787fb9672c94bc58a50173ef68670b85ea",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week10_sound_studio"],
-            "5e51fbef39481d3e951a1435077c4758323aec84",
+            "cd19a4d5d44767376cce53ca2216cdb210f78339",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week11_sound_lab"],
-            "74e1d790e6dd4c02a09f5d4a86c215242dc1ba6f",
+            "48c514a506036e5253f6c4ffa8db16c3d85c432c",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["td_studio"],
-            "ee1a17a2f0a4b904b4a77557413457007bf3151c",
+            "b7b5ed443c83372cc7ba2512f5f8267fe9f88dc7",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["illustration_studio"],
@@ -142,11 +146,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
-            "3be74faf4c62fb9b336bf50b14ecf4223e176de3",
+            "fd35731ccc047c24163265c501a264787b8c8d31",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium_course"],
-            "15b3547c82b77e8ca8380c13e70af5518bfd95f0",
+            "cbc88d3921d3ba41ad6a2cfbb3b884c2eae54ff4",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["nas_ops"],
@@ -158,7 +162,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["agy_sota_convergence"],
-            "9e8443351c23cbd314e8b72c14a0ef7d486aa725",
+            "fc1349f5455b89818777597aa6b46658e36aef0a",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["ai_systems_lab"],
@@ -222,13 +226,14 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             "_tier0-web-creative-gate.yml",
             "_tier0-security-gate.yml",
             "ci.yml",
+            "weekly-upstream-drift.yml",
         }
         self.assertEqual({p.name for p in wf_dir.glob("*.yml")}, expected)
         for wf in sorted(wf_dir.glob("*.yml")):
             text = wf.read_text(encoding="utf-8")
             self.assertIn("permissions: {}", text, f"Missing top-level permissions: {{}} in {wf.name}")
-            if wf.name.startswith("_tier0-"):
-                self.assertIn("workflow_call:", text)
+            if wf.name.startswith("_tier0-") or wf.name == "weekly-upstream-drift.yml":
+                self.assertIn("workflow_call:" if wf.name.startswith("_tier0-") else "schedule:", text)
                 self.assertIn("step-security/harden-runner@", text)
             for match in re.finditer(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", text, re.MULTILINE):
                 ref = match.group(1)
@@ -398,6 +403,118 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                         check=False,
                     )
                     self.assertEqual(res_zm.returncode, 0, res_zm.stdout + res_zm.stderr)
+
+    def test_validate_manifest_rejects_strict_agents_budget_violations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            target = tmp_path / "strict-budget-test"
+            scaffold.scaffold_project(
+                name="strict-budget-test",
+                overlay_id="personal-utilities",
+                output_dir=target,
+                profile="standard",
+            )
+            agents_path = target / "AGENTS.md"
+
+            # 1. Reject > 45 lines even when <= 1600 chars
+            too_many_lines = "\n".join(f"- rule {i}" for i in range(46)) + "\n"
+            self.assertLessEqual(len(too_many_lines), 1600)
+            agents_path.write_text(too_many_lines, encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "45L"):
+                scaffold.validate_manifest_and_repo(target, profile="standard")
+
+            # 2. Reject > 1600 chars even when <= 45 lines
+            too_many_chars = "# Header\n" + ("x" * 1605) + "\n"
+            self.assertLessEqual(len(too_many_chars.splitlines()), 45)
+            agents_path.write_text(too_many_chars, encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "1600c"):
+                scaffold.validate_manifest_and_repo(target, profile="standard")
+
+            # 3. Reject HTML comment (<!--)
+            html_comment_agents = "# Header\n<!-- hidden directive -->\n"
+            agents_path.write_text(html_comment_agents, encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "HTML comment"):
+                scaffold.validate_manifest_and_repo(target, profile="standard")
+
+    def test_validate_manifest_m33_workflow_and_tier2_private_handling(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+
+            # 1. Tier-1 standard repo using tier0-ci.yml passes
+            t1_tier0 = tmp_path / "week9-pixel-studio"
+            scaffold.scaffold_project(
+                name="week9-pixel-studio",
+                overlay_id="personal-utilities",
+                output_dir=t1_tier0,
+                profile="standard",
+            )
+            ci_file = t1_tier0 / ".github" / "workflows" / "ci.yml"
+            ci_file.rename(t1_tier0 / ".github" / "workflows" / "tier0-ci.yml")
+            scaffold.validate_manifest_and_repo(t1_tier0, profile="standard")
+
+            # 2. Tier-1 standard repo using convergence-ci.yml passes
+            (t1_tier0 / ".github" / "workflows" / "tier0-ci.yml").rename(
+                t1_tier0 / ".github" / "workflows" / "convergence-ci.yml"
+            )
+            scaffold.validate_manifest_and_repo(t1_tier0, profile="standard")
+
+            # 3. Non-Tier-2 standard repo missing all CI workflows fails
+            (t1_tier0 / ".github" / "workflows" / "convergence-ci.yml").unlink()
+            with self.assertRaisesRegex(AssertionError, "missing CI workflow"):
+                scaffold.validate_manifest_and_repo(t1_tier0, profile="standard")
+
+            # 4. Explicit is_tier2_private=True without CI workflow passes
+            scaffold.validate_manifest_and_repo(t1_tier0, profile="standard", is_tier2_private=True)
+
+            # 5. Tier-2 private repo inferred from manifest (librarium) without CI workflow passes
+            t2_lib = tmp_path / "librarium"
+            scaffold.scaffold_project(
+                name="librarium",
+                overlay_id="compounding-research",
+                output_dir=t2_lib,
+                profile="standard",
+            )
+            shutil.rmtree(t2_lib / ".github")
+            scaffold.validate_manifest_and_repo(t2_lib, profile="standard")
+
+    def test_upstream_drift_parity_and_negative_detection(self) -> None:
+        errors, targets = drift.check_parity(ROOT)
+        self.assertEqual(errors, [], f"Unexpected parity errors: {errors}")
+        self.assertGreaterEqual(len(targets), 15)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_repo = pathlib.Path(tmp) / "repo"
+            shutil.copytree(
+                ROOT,
+                tmp_repo,
+                ignore=shutil.ignore_patterns(".git", "__pycache__", ".ruff_cache", ".pytest_cache"),
+            )
+            mise_path = tmp_repo / "mise.toml"
+            mise_path.write_text(
+                mise_path.read_text(encoding="utf-8").replace('ruff = "0.17"', 'ruff = "0.16"'),
+                encoding="utf-8",
+            )
+            bad_errors, _ = drift.check_parity(tmp_repo)
+            self.assertTrue(any("mise.toml ruff=" in err for err in bad_errors), bad_errors)
+
+    def test_zero_private_tailscale_literals_in_tracked_files(self) -> None:
+        tailscale_re = re.compile(
+            r"(?:ts\.net|tail[0-9a-z]+\.ts\.net|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+)"
+        )
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
+        hits: list[str] = []
+        for rel in tracked:
+            path = ROOT / rel
+            if not path.is_file():
+                continue
+            try:
+                content = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for idx, line in enumerate(content.splitlines(), start=1):
+                if tailscale_re.search(line):
+                    hits.append(f"{rel}:{idx}: {line.strip()}")
+        self.assertEqual(hits, [], f"Private Tailscale literals found: {hits}")
 
 
 if __name__ == "__main__":

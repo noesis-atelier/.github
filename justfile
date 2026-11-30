@@ -31,4 +31,7 @@ sync-workers:
 validate:
     python3 scripts/scaffold_tier0_repo.py --validate-manifest
 
-check: lint fmt-check ast zizmor gitleaks validate test
+upstream-drift:
+    python3 scripts/check_upstream_drift.py --check-parity
+
+check: lint fmt-check ast zizmor gitleaks validate upstream-drift test

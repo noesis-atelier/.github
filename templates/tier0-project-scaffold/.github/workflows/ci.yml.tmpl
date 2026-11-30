@@ -53,7 +53,11 @@ jobs:
 
           root = pathlib.Path(".")
           agents = root / "AGENTS.md"
-          assert agents.is_file() and agents.stat().st_size <= 20000
+          assert agents.is_file()
+          agents_text = agents.read_text(encoding="utf-8")
+          assert len(agents_text.splitlines()) <= 45
+          assert len(agents_text) <= 1600
+          assert "<!--" not in agents_text
           assert (root / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
           for rel in [".codex/hooks.json", ".claude/CLAUDE.md", ".claude/rules", ".omp/mcp.json", ".omc"]:
               assert not (root / rel).exists(), f"Banned repo artifact: {rel}"

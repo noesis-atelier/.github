@@ -194,7 +194,10 @@ class TestTier0StandardSmoke(unittest.TestCase):
     def test_aaif_and_manifests(self) -> None:
         agents = ROOT / "AGENTS.md"
         self.assertTrue(agents.is_file())
-        self.assertLessEqual(agents.stat().st_size, 20000)
+        agents_text = agents.read_text(encoding="utf-8")
+        self.assertLessEqual(len(agents_text.splitlines()), 45)
+        self.assertLessEqual(len(agents_text), 1600)
+        self.assertNotIn("<!--", agents_text)
         self.assertTrue((ROOT / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md"))
         self.assertTrue((ROOT / "GEMINI.md").exists())
         self.assertTrue((ROOT / "UPSTREAM.md").is_file())
@@ -603,7 +606,11 @@ def scaffold_project(
     return output_dir
 
 
-def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> None:
+def validate_manifest_and_repo(
+    repo_dir: Path,
+    profile: str = "advanced",
+    is_tier2_private: bool | None = None,
+) -> None:
     """Validate STUDIO_ORG_MANIFEST.json, STARRED_DOMAIN_OVERLAYS.json, and repo invariants."""
     if profile not in HARNESS_PROFILES:
         raise ValueError(f"Unknown profile '{profile}'. Valid profiles: {', '.join(HARNESS_PROFILES)}")
@@ -623,9 +630,21 @@ def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> Non
         for winner in ov["winners"]:
             assert winner["spdx"] in OSI_ALLOWLIST, f"Non-OSI winner {winner['repo']}: {winner['spdx']}"
 
+    t0_rule = manifest["tier0_foundation_rule"]
     agents_md = repo_dir / "AGENTS.md"
     assert agents_md.is_file(), "Missing AGENTS.md"
-    assert agents_md.stat().st_size <= manifest["tier0_foundation_rule"]["agents_md_max_bytes"]
+    agents_text = agents_md.read_text(encoding="utf-8")
+    assert agents_md.stat().st_size <= t0_rule["agents_md_max_bytes"], (
+        f"AGENTS.md exceeds {t0_rule['agents_md_max_bytes']}B guard"
+    )
+    max_lines = t0_rule.get("agents_md_max_lines", 45)
+    max_chars = t0_rule.get("agents_md_max_chars", 1600)
+    assert len(agents_text.splitlines()) <= max_lines, (
+        f"AGENTS.md exceeds {max_lines}L strict budget: {len(agents_text.splitlines())}"
+    )
+    assert len(agents_text) <= max_chars, f"AGENTS.md exceeds {max_chars}c strict budget: {len(agents_text)}"
+    if t0_rule.get("agents_md_forbid_html_comments", True):
+        assert "<!--" not in agents_text, "AGENTS.md contains forbidden HTML comment (<!--)"
     assert (repo_dir / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
     assert (repo_dir / "GEMINI.md").exists()
     assert (repo_dir / "UPSTREAM.md").is_file()
@@ -634,7 +653,7 @@ def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> Non
     assert (repo_dir / ".pre-commit-config.yaml").is_file()
     assert (repo_dir / ".gitleaks.toml").is_file()
 
-    for banned_rel in manifest["tier0_foundation_rule"]["banned_in_repo_artifacts"]:
+    for banned_rel in t0_rule["banned_in_repo_artifacts"]:
         assert not (repo_dir / banned_rel).exists(), f"Banned repo artifact found: {banned_rel}"
 
     if profile in ("light", "standard"):
@@ -643,11 +662,21 @@ def validate_manifest_and_repo(repo_dir: Path, profile: str = "advanced") -> Non
                 f"Heavy boilerplate unexpected in {profile}: {heavy_rel}"
             )
 
+    tier2_names = {
+        repo.split("/")[-1]
+        for repo in manifest["architecture_model"]["tier_2_private_domain_vault"]["repositories"]
+    }
+    is_tier2 = (repo_dir.name in tier2_names) if is_tier2_private is None else is_tier2_private
+
     if profile in ("standard", "advanced"):
         assert (repo_dir / "mise.toml").is_file()
         assert (repo_dir / "UPSTREAM_SKILLS_LOCK.json").is_file()
         assert (repo_dir / "docs" / "adr" / "CATALOG.md").is_file()
-        assert (repo_dir / ".github" / "workflows" / "ci.yml").is_file()
+        if not is_tier2:
+            wf_dir = repo_dir / ".github" / "workflows"
+            assert any(
+                (wf_dir / name).is_file() for name in ("ci.yml", "tier0-ci.yml", "convergence-ci.yml")
+            ), "Non-Tier-2 repo missing CI workflow (ci.yml, tier0-ci.yml, or convergence-ci.yml)"
 
     if profile == "advanced":
         for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
