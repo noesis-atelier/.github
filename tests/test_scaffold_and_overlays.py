@@ -83,6 +83,15 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.281")
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
         self.assertEqual(manifest["tier0_foundation_rule"]["mcp_parity"]["parity_count"], "6/6")
+        self.assertEqual(manifest["tier0_foundation_rule"]["runtime_workers"]["parity_required"], "3/3")
+        self.assertIn("omp", manifest["tier0_foundation_rule"]["retired_shims"])
+        self.assertIn("omniroute", manifest["tier0_foundation_rule"]["retired_shims"])
+        self.assertNotIn("omp", manifest["pinned_toolchain"])
+        self.assertEqual(manifest["verified_ecosystem_commits"]["noesis"], "5a59ce27")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "05184e72")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "9c6a8f9")
+        self.assertFalse((ROOT / ".omp").exists())
+        self.assertNotIn("omniroute", (ROOT / "opencode.json").read_text(encoding="utf-8").lower())
         scaffold.validate_manifest_and_repo(ROOT)
 
     def test_workflows_sha_pinned_and_hardened(self) -> None:

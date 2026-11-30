@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}} (`{{OVERLAY_ID}}`)
 
-Canonical AAIF agent SSOT for `{{PROJECT_NAME}}` across all 8 supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `{{ORCA_VERSION}}`, `oh-my-pi` [`omp`], `pi`).
+Canonical AAIF agent SSOT for `{{PROJECT_NAME}}` across all 7 active supported runtimes (Antigravity, Codex, Claude Code via `CLAUDE.md` -> `@AGENTS.md`, Gemini CLI, OpenCode, Orca `{{ORCA_VERSION}}`, `pi`; retired `omp`/`omniroute` excluded).
 
 ## 1. LLM-Native Seamless Advanced Workflow Foundation
 
@@ -9,8 +9,8 @@ Canonical AAIF agent SSOT for `{{PROJECT_NAME}}` across all 8 supported runtimes
 - **SPDX OSI Firewall:** All new dependencies must come from OSI-approved starred/upstream winners listed in `UPSTREAM.md` and `upstream-map.toml` (`BSL*`, `ELv2`, `NOASSERTION`, `CC0-1.0`, `Non-Commercial` rejected).
 - **Agent & MCP Parity:**
   - `AGENTS.md` is the sole instruction source (`<= 20,000 B`); `CLAUDE.md` starts with `@AGENTS.md`; `GEMINI.md` links to `AGENTS.md`.
-  - Zero custom in-repo hooks: `.codex/hooks.json`, `.claude/CLAUDE.md`, `.claude/rules`, `.omp/hooks*`, `.omp/mcp.json`, and `.omc` are banned.
-  - `4/4` runtime workers (`.codex/agents/*.toml`, `.omp/agents/*.md`, `opencode.json` `agents`) are generated from `.claude/agents/*.md`.
+  - Zero custom in-repo hooks or retired shim dirs: `.codex/hooks.json`, `.claude/CLAUDE.md`, `.claude/rules`, `.omp`, `.omp/hooks*`, `.omp/mcp.json`, and `.omc` are banned.
+  - `3/3` active runtime workers (`.codex/agents/*.toml`, `opencode.json` `agents`) are generated from `.claude/agents/*.md`.
   - `6/6` stdio MCP parity across `.mcp.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `opencode.json`, and `.pi/mcp.json` (`{{MCP_LIST}}`).
 
 ## 2. Verification Commands
