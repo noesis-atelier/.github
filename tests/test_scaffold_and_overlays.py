@@ -95,22 +95,25 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
         self.assertEqual(manifest["tier0_foundation_rule"]["mcp_parity"]["parity_count"], "6/6")
         self.assertEqual(manifest["tier0_foundation_rule"]["runtime_workers"]["parity_required"], "3/3")
-        self.assertIn("omp", manifest["tier0_foundation_rule"]["retired_shims"])
-        self.assertIn("omniroute", manifest["tier0_foundation_rule"]["retired_shims"])
+        self.assertEqual(
+            manifest["tier0_foundation_rule"]["retired_shims"],
+            ["omp", "qmd", "omc", "omx", "muse", "dsh"],
+        )
+        self.assertNotIn("omniroute", manifest["tier0_foundation_rule"]["retired_shims"])
         self.assertNotIn("omp", manifest["pinned_toolchain"])
-        self.assertEqual(manifest["verified_ecosystem_commits"]["noesis"], "5a59ce27")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"], "669a0604")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["noesis"], "61c3613b")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"], "809855d6")
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "60024a99")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research"], "45f2b54")
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["week9_pixel_studio"], "9a9c23a5")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["week9_pixel_studio"], "84aed64")
         self.assertEqual(manifest["verified_ecosystem_commits"]["td_studio"], "a10a63e")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["illustration_studio"], "72bb302")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium"], "752668de")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium_course"], "f562603d")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["nas_ops"], "fdf38c67")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["illustration_studio"], "6af84ac")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium"], "8690458")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["librarium_course"], "cf5ba33")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["nas_ops"], "0f5c4ac")
         self.assertEqual(manifest["verified_ecosystem_commits"]["phoyo"], "3dcf8304")
-        self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "9c6a8f9")
+        self.assertEqual(manifest["verified_ecosystem_commits"]["agy_sota_convergence"], "76df7601")
         self.assertEqual(manifest["two_ecosystem_boundary"]["adr"], "ADR-0002")
         self.assertEqual(
             manifest["two_ecosystem_boundary"]["ecosystem_1_trading_isolated"]["sole_ecosystem_2_interface"][
@@ -144,7 +147,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertIn("ADR-0002", (ROOT / "docs" / "adr" / "CATALOG.md").read_text(encoding="utf-8"))
         self.assertFalse((ROOT / ".omp").exists())
-        self.assertNotIn("omniroute", (ROOT / "opencode.json").read_text(encoding="utf-8").lower())
+        oc_raw = (ROOT / "opencode.json").read_text(encoding="utf-8").lower()
+        for retired in ("oh-my-pi", "qmd", "dsh"):
+            self.assertNotIn(retired, oc_raw)
         scaffold.validate_manifest_and_repo(ROOT)
 
     def test_workflows_sha_pinned_and_hardened(self) -> None:
