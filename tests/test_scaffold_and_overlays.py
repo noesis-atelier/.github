@@ -117,7 +117,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
-            "39367201b1151b365c5f6b6602583dd1e8eafec1",
+            "1c8e358732abaf0b5740850cb434d5085b0f0d35",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
