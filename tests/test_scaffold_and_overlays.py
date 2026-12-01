@@ -75,6 +75,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 "noesis-atelier/week9-pixel-studio",
                 "noesis-atelier/week10-sound-studio",
                 "noesis-atelier/week11-sound-lab",
+                "noesis-atelier/week12-text-studio",
             },
         )
         self.assertEqual(
@@ -138,6 +139,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             "48c514a506036e5253f6c4ffa8db16c3d85c432c",
         )
         self.assertEqual(
+            manifest["verified_ecosystem_commits"]["week12_text_studio"],
+            "d040f565b0624713f659adf3666e688e1ddf2b46",
+        )
+        self.assertEqual(
             manifest["verified_ecosystem_commits"]["td_studio"],
             "b7b5ed443c83372cc7ba2512f5f8267fe9f88dc7",
         )
@@ -147,7 +152,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["study_harness"],
-            "c9f68a73b65992e028c7436812bd8a45f944d68c",
+            "6a021f904f3fc53c92cb3f4358d9bd11efe1afb9",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
