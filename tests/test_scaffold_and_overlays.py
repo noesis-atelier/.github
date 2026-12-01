@@ -122,7 +122,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["compounding_research"],
-            "aae20f9c8f4359f01649d448fe2eec5e115f13c8",
+            "16f72b9ac3b381d470ffe78090e682e9a01ccc26",
         )
         self.assertEqual(manifest["verified_ecosystem_commits"]["compounding_research_adr"], "ADR-0010")
         self.assertEqual(
@@ -171,11 +171,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["ai_systems_lab"],
-            "86bf759638d3b2f9a3ce312d6560da35046022cf",
+            "5e15165addc453b4bc2054096a6445257cc08ad7",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["systems_design_lab"],
-            "af64dce64098b6188666826ac56a612531d01f42",
+            "b4744c134404b8f7161d396c6d3d6c1aee9aa759",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["personal_studio"],
