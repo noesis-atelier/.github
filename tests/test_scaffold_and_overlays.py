@@ -86,6 +86,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             {
                 "noesis-atelier/td-studio",
                 "noesis-atelier/illustration-studio",
+                "noesis-atelier/study-harness",
                 "noesis-atelier/librarium",
                 "noesis-atelier/librarium-course",
                 "noesis-atelier/phoyo",
@@ -145,6 +146,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             "90e65fc789ef2a42845dc9186a079f635428b613",
         )
         self.assertEqual(
+            manifest["verified_ecosystem_commits"]["study_harness"],
+            "2ff07bbbb543221064f5945e5a7ff0aed25a4ec2",
+        )
+        self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
             "fd35731ccc047c24163265c501a264787b8c8d31",
         )
@@ -201,6 +206,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertIn(
             "noesis-atelier/illustration-studio",
+            manifest["harness_profiles"]["profiles"]["advanced"]["repositories"],
+        )
+        self.assertIn(
+            "noesis-atelier/study-harness",
             manifest["harness_profiles"]["profiles"]["advanced"]["repositories"],
         )
         self.assertTrue((ROOT / "docs" / "WORKSPACE_TOPOLOGY.md").is_file())
