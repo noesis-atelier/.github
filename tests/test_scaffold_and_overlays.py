@@ -147,7 +147,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["study_harness"],
-            "b7fde00106e58bdda3dd1c2733d64d1e8be3cfa9",
+            "725f64d2c28407323700630d4f6678ca49da5cda",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
