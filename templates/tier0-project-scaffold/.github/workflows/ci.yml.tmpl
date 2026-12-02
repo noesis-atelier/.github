@@ -15,7 +15,7 @@ permissions: {}
 
 jobs:
   quality-and-security-gate:
-    name: Quality, AST, AAIF, Secret & Unit Gate
+    name: Quality, {{#advanced}}AST, {{/advanced}}AAIF, Secret & Unit Gate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -70,11 +70,11 @@ jobs:
           assert (root / "docs" / "adr" / "CATALOG.md").is_file()
           PY
 
-      - name: Run ruff, ast-grep, and unittest gates
+      - name: Run ruff{{#advanced}}, ast-grep,{{/advanced}} and unittest gates
         run: |
           uvx ruff==0.17.6 check .
-          uvx ruff==0.17.6 format --check src tests
-          uvx --from ast-grep-cli==0.51.3 ast-grep scan --config sgconfig.yml
+          uvx ruff==0.17.6 format --check src tests{{#advanced}}
+          uvx --from ast-grep-cli==0.51.3 ast-grep scan --config sgconfig.yml{{/advanced}}
           python3 -m unittest discover -s tests -v
 
       - name: Run MIT Gitleaks secret & path-leak scan (SHA-256 pinned v8.30.1)

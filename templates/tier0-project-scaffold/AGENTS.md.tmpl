@@ -5,10 +5,10 @@ Canonical AAIF SSOT for `{{PROJECT_NAME}}` across 7 active runtimes (Antigravity
 ## 1. Rules
 - **Overlay & Boundary (`ADR-0001`):** `{{OVERLAY_ID}}` — {{OVERLAY_TITLE}}. Private/domain work gates locally (`0` private CI burn); public CI uses 40-char SHA-pinned workflows from `{{ORG_SLUG}}/.github`.
 - **SPDX OSI Firewall:** Depend only on OSI-approved pins in `UPSTREAM.md` and `upstream-map.toml` (`BSL*`/`ELv2`/`NOASSERTION`/`CC0-1.0` rejected).
-- **Agent & MCP Parity:** `AGENTS.md` (`<= 45L / <= 1,600c / 0 HTML comments`); `3/3` workers generated from `.claude/agents/*.md`; `6/6` stdio MCP (`{{MCP_LIST}}`); zero `.omp`/`.omc`/`.codex/hooks.json`/`.claude/{CLAUDE.md,rules}`.
+- **Agent{{#advanced}} & MCP Parity{{/advanced}}:** `AGENTS.md` (`<= 45L / <= 1,600c / 0 HTML comments`); {{#advanced}}`3/3` workers generated from `.claude/agents/*.md`; `6/6` stdio MCP (`{{MCP_LIST}}`); {{/advanced}}zero `.omp`/`.omc`/`.codex/hooks.json`/`.claude/{CLAUDE.md,rules}`.
 
 ## 2. Commands
 ```bash
-just check                                              # ruff + ast-grep + zizmor + gitleaks + unittest
+just check                                              # ruff + {{#advanced}}ast-grep + {{/advanced}}zizmor + gitleaks + unittest
 prek run --all-files                                    # pre-commit / prek hooks
 ```
