@@ -140,7 +140,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["week12_text_studio"],
-            "4a2f9d88e57bffa32706bf6224d414de1aed2628",
+            "c71823b4771b831b6ba8647f91bdadf44b40d132",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["td_studio"],
@@ -152,7 +152,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["study_harness"],
-            "04898d672fc3afec677001a5bcf313517c09fa20",
+            "544d1b09de4107e3ca4918883c01a03eb23fe431",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["librarium"],
