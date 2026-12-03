@@ -355,9 +355,12 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 )
                 self.assertEqual(out, target.resolve())
                 scaffold.validate_manifest_and_repo(target, profile=profile)
+                agents_text = (target / "AGENTS.md").read_text(encoding="utf-8").lower()
+                ci_path = target / ".github" / "workflows" / "ci.yml"
 
                 if profile == "light":
                     self.assertLessEqual((target / "AGENTS.md").stat().st_size, 2000)
+                    self.assertFalse(ci_path.exists())
                     for omitted in (
                         ".mcp.json",
                         ".claude",
@@ -372,12 +375,30 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                         )
                 elif profile == "standard":
                     self.assertTrue((target / "mise.toml").is_file())
-                    self.assertTrue((target / ".github" / "workflows" / "ci.yml").is_file())
-                    for omitted in (".mcp.json", ".claude/agents", "opencode.json", "orca.yaml"):
+                    ci_text = ci_path.read_text(encoding="utf-8")
+                    with self.subTest(artifact="standard CI"):
+                        self.assertNotRegex(ci_text, r"ast-grep|sgconfig\.yml")
+                        self.assertIn("ruff", ci_text)
+                        self.assertIn("python3 -m unittest", ci_text)
+                    with self.subTest(artifact="standard AGENTS.md"):
+                        self.assertNotRegex(agents_text, r"mcp|workers?|ast-grep")
+                        self.assertIn("just check", agents_text)
+                        self.assertIn("prek run --all-files", agents_text)
+                    for omitted in (
+                        ".mcp.json",
+                        ".claude/agents",
+                        "opencode.json",
+                        "orca.yaml",
+                        "sgconfig.yml",
+                    ):
                         self.assertFalse(
                             (target / omitted).exists(), f"{omitted} must not exist in standard profile"
                         )
                 else:
+                    self.assertIn("ast-grep scan --config sgconfig.yml", ci_path.read_text(encoding="utf-8"))
+                    self.assertTrue((target / "sgconfig.yml").is_file())
+                    for feature in ("mcp", "workers", "ast-grep"):
+                        self.assertIn(feature, agents_text)
                     self.assertTrue((target / ".mcp.json").is_file())
                     self.assertTrue((target / "orca.yaml").is_file())
                     self.assertTrue((target / "rules" / "zero_self_invention.yml").is_file())

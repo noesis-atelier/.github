@@ -463,8 +463,10 @@ def _slug_to_ident(slug: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_]", "_", slug.replace("-", "_")).lower()
 
 
-def _render_template(raw: str, replacements: dict[str, str]) -> str:
-    out = raw
+def _render_template(raw: str, replacements: dict[str, str], profile: str) -> str:
+    out = re.sub(
+        r"{{#advanced}}(.*?){{/advanced}}", r"\1" if profile == "advanced" else "", raw, flags=re.DOTALL
+    )
     for key, value in replacements.items():
         out = out.replace(f"{{{{{key}}}}}", value)
     return out
@@ -573,7 +575,7 @@ def scaffold_project(
         )
         dest.parent.mkdir(parents=True, exist_ok=True)
         raw_tmpl = overrides.get(rel_str, tmpl_path.read_text(encoding="utf-8"))
-        rendered = _render_template(raw_tmpl, replacements)
+        rendered = _render_template(raw_tmpl, replacements, profile)
         dest.write_text(rendered, encoding="utf-8")
         if dest.suffix == ".sh":
             os.chmod(dest, 0o755)
