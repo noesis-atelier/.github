@@ -23,7 +23,6 @@ sys.path.insert(0, str(ROOT / "tests"))
 import check_upstream_drift as drift  # noqa: E402
 from test_scaffold_and_overlays import _resolve_tool  # noqa: E402
 
-SHA40 = re.compile(r"^[0-9a-f]{40}$")
 _REPO = r"([^/]+/[^/]+)"
 
 
@@ -106,13 +105,14 @@ class TestOnlinePinIdentityReceipt(unittest.TestCase):
 
     def test_passing_control_every_pin_identity_verified(self) -> None:
         targets = _targets()
-        rc, report, err = _run_online(FakeUpstream(targets))
+        with mock.patch.dict(os.environ, {"GITHUB_SHA": "ab" * 20}):
+            rc, report, err = _run_online(FakeUpstream(targets))
         self.assertEqual(rc, 0, err)
         self.assertEqual(report["checked_count"], len(targets))
         self.assertGreater(report["checked_count"], 0)
         self.assertEqual(report["verified_count"], report["checked_count"])
         self.assertEqual(report["integrity_failed_count"], 0)
-        self.assertRegex(report["source_commit"], SHA40)
+        self.assertEqual(report["source_commit"], "ab" * 20)
         self.assertTrue(report["generated_at_utc"].endswith("Z"))
         self.assertTrue(all(i["status"] == "current" for i in report["items"]), report["items"])
         hooks = _item(report, "pre-commit:pre-commit/pre-commit-hooks")
