@@ -1011,6 +1011,193 @@ class TestWheelBuildTag(unittest.TestCase):
                 self.assertEqual(report["package_verified_count"], 5)
 
 
+def _stable_evaluation(
+    repo: pathlib.Path, commit: str
+) -> tuple[list[str], list[dict[str, Any]], dict[str, Any]]:
+    """Parity errors, expected inventory and input digests of the named commit, from an immutable archive."""
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = subprocess.run(["git", "archive", commit], cwd=repo, check=True, capture_output=True).stdout
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True)
+        errors, targets = drift.check_parity(pathlib.Path(tmp))
+        digests = {}
+        for rel in drift._input_paths(pathlib.Path(tmp)):
+            path = pathlib.Path(tmp) / rel
+            digests[rel] = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    return errors, drift._expected_inventory(targets), digests
+
+
+class TestSingleInputSnapshot(unittest.TestCase):
+    """Review 177/e4856 P1-1: parity, targets and digests describe one snapshot of the named commit."""
+
+    def _weekly(self, repo: pathlib.Path, after_parity: Callable[[], None] | None = None):
+        fake = FakeUpstream(_targets())
+        real_parity = drift.check_parity
+        fired: list[bool] = []
+
+        def parity(root: pathlib.Path):
+            result = real_parity(root)
+            if after_parity is not None and not fired:
+                fired.append(True)
+                after_parity()
+            return result
+
+        with tempfile.TemporaryDirectory() as tmp:
+            outputs = pathlib.Path(tmp) / "github_output"
+            outputs.write_text("", encoding="utf-8")
+            out = pathlib.Path(tmp) / "fresh" / "upstream-drift-report.json"
+            with mock.patch.object(drift, "check_parity", parity):
+                rc, report, err = _main(
+                    fake, repo_root=repo, json_out=out, extra=("--publish-output", str(outputs))
+                )
+            return rc, report, err, outputs.read_text(encoding="utf-8")
+
+    def _assert_describes_named_commit(self, repo: pathlib.Path, report: dict[str, Any]) -> None:
+        errors, inventory, digests = _stable_evaluation(repo, report["source"]["commit"])
+        self.assertEqual(report["parity_errors"], errors)
+        self.assertEqual(report["outcome"] == "parity-failed", bool(errors))
+        self.assertEqual(report["expected_targets"], inventory)
+        self.assertEqual({e["path"]: e["sha256"] for e in report["inputs"]}, digests)
+
+    def test_stable_good_checkout_publishes_its_own_evaluation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp)))
+            rc, report, err, handoff = self._weekly(repo)
+            self.assertEqual((rc, report["outcome"]), (0, "pass"), err)
+            self.assertEqual(report["source"]["commit"], _git(repo, "rev-parse", "HEAD").strip())
+            self._assert_describes_named_commit(repo, report)
+        self.assertIn("report-path=", handoff)
+
+    def test_stable_bad_checkout_publishes_attributable_parity_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp), _replace("mise.toml", '"1.33.1"', '"1.32.0"')))
+            rc, report, err, handoff = self._weekly(repo)
+            self.assertEqual((rc, report["outcome"]), (1, "parity-failed"), err)
+            self.assertTrue(any("mise.toml zizmor=" in e for e in report["parity_errors"]))
+            self._assert_describes_named_commit(repo, report)
+        self.assertIn("report-path=", handoff)
+
+    def test_checkout_changing_after_parity_decision_never_promotes_stale_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp)))
+
+            def commit_bad_pin() -> None:
+                _replace("mise.toml", '"1.33.1"', '"1.32.0"')(repo)
+                _git(repo, "commit", "-q", "--no-verify", "-am", "genuine pin disagreement")
+
+            rc, report, err, handoff = self._weekly(repo, commit_bad_pin)
+            if report is not None:
+                self._assert_describes_named_commit(repo, report)
+        self.assertEqual(rc, drift.EXIT_UNPUBLISHABLE, err)
+        self.assertIsNone(report)
+        self.assertEqual(handoff, "")
+
+
+# Verdicts of PyPA packaging 26.3 `parse_wheel_filename` for `<project>-<version>-<build>-py3-none-any.whl`
+# (None = no build field); re-checked against the live reference by the oracle test when it is importable.
+BUILD_TAG_ORACLE: dict[str | None, bool] = {
+    None: True,
+    "1": True,
+    "2preview": True,
+    "3_rc1": True,
+    "1.post2": True,
+    "2+local": True,
+    "\u0661": False,  # ARABIC-INDIC DIGIT ONE: not an ASCII digit
+    "preview": False,
+    "_1": False,
+}
+
+
+def _wheel(project: str, version: str, build: str | None) -> str:
+    return (
+        f"{project}-{version}-py3-none-any.whl"
+        if build is None
+        else f"{project}-{version}-{build}-py3-none-any.whl"
+    )
+
+
+class TestBuildTagMatchesPyPA(unittest.TestCase):
+    """Review 177/e4856 P1-3: build-tag acceptance agrees with packaging 26.3 in both credit pathways."""
+
+    def test_oracle_table_is_packaging_26_3(self) -> None:
+        try:
+            import packaging
+            from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+        except ImportError:
+            self.skipTest("packaging==26.3 not importable; run under `uv run --with packaging==26.3`")
+        if packaging.__version__ != "26.3":
+            self.skipTest(f"packaging {packaging.__version__} is not the pinned 26.3 oracle")
+        for build, accepted in BUILD_TAG_ORACLE.items():
+            for project, version in (("ruff", "0.17.6"), ("prek", "0.5.12")):
+                with self.subTest(project=project, build=build):
+                    try:
+                        parse_wheel_filename(_wheel(project, version, build))
+                        verdict = True
+                    except InvalidWheelFilename:
+                        verdict = False
+                    self.assertEqual(verdict, accepted)
+
+    def test_package_pathway_credits_exactly_the_oracle_accepted_wheels(self) -> None:
+        for build, accepted in BUILD_TAG_ORACLE.items():
+            name = _wheel("ruff", "0.17.6", build)
+            with self.subTest(build=build):
+                fake = FakeUpstream(_targets())
+                entry = _pypi_file(name)
+                fake.pypi[("ruff", "0.17.6")]["urls"] = [entry]
+                rc, report, _ = _main(fake)
+                ruff = _item(report, "ruff")
+                if accepted:
+                    digest = hashlib.sha256(f"{entry['digests']['sha256']}  {name}\n".encode()).hexdigest()
+                    self.assertEqual(rc, 0)
+                    self.assertEqual((ruff["status"], ruff["evidence"]["package"]), ("current", "published"))
+                    self.assertEqual((ruff["package_files"], ruff["package_digest"]), (1, digest))
+                    self.assertEqual(report["package_verified_count"], 5)
+                else:
+                    self.assertEqual(rc, 3)
+                    self.assertEqual(
+                        (ruff["status"], ruff["evidence"]["package"]), ("unresolved", "unresolved")
+                    )
+                    self.assertEqual((ruff["package_files"], ruff["package_digest"]), (None, None))
+                    self.assertEqual(report["package_verified_count"], 4)
+
+    def test_provenance_pathway_requests_and_credits_only_oracle_accepted_wheels(self) -> None:
+        for build, accepted in BUILD_TAG_ORACLE.items():
+            name = _wheel("prek", "0.5.12", build)
+            with self.subTest(build=build):
+                fake = FakeUpstream(_targets())
+                entry = _pypi_file(name)
+                fake.pypi[("prek", "0.5.12")]["urls"] = [entry]
+                fake.provenance = {
+                    ("prek", "0.5.12", name): _provenance("j178/prek", name, entry["digests"]["sha256"])
+                }
+                requests: list[str] = []
+                real_get = fake.pypi_get
+
+                def counting_get(
+                    path: str, real_get: Callable[[str], Any] = real_get, requests: list[str] = requests
+                ) -> Any:
+                    if path.startswith("integrity/"):
+                        requests.append(path)
+                    return real_get(path)
+
+                fake.pypi_get = counting_get
+                rc, report, _ = _main(fake)
+                prek = _item(report, "prek")
+                if accepted:
+                    self.assertEqual(rc, 0)
+                    self.assertEqual(requests, [f"integrity/prek/0.5.12/{name}/provenance"])
+                    self.assertEqual(
+                        (prek["evidence"]["package"], prek["package_files"]), ("provenance-verified", 1)
+                    )
+                    self.assertEqual(report["provenance_verified_count"], 1)
+                else:
+                    self.assertEqual(rc, 3)
+                    self.assertEqual(requests, [])
+                    self.assertEqual(
+                        (prek["evidence"]["package"], prek["package_files"]), ("unresolved", None)
+                    )
+                    self.assertEqual(report["provenance_verified_count"], 0)
+
+
 class TestOfflineFloatingRefs(unittest.TestCase):
     """Rule 4 (offline): floating refs and divergent pre-commit pins are rejected before review."""
 

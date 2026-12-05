@@ -153,7 +153,8 @@ REVIEWED_HOOK_SOURCES: dict[str, str] = {
     "gitleaks": "gitleaks/gitleaks",
     "zizmor": "zizmorcore/zizmor-pre-commit",
 }
-WHEEL_BUILD_TAG_RE = re.compile(r"\d\w*")
+# PyPA packaging 26.3 `_build_tag_regex`, applied with `.match`: ASCII leading digits, then any remainder.
+WHEEL_BUILD_TAG_RE = re.compile(r"(\d+)(.*)", re.ASCII)
 HOOK_REPO_LINE_RE = re.compile(r"^(\s*)-\s*repo:\s*(\S+)\s*$")
 HOOK_ID_LINE_RE = re.compile(r"^\s*-\s*id:\s*(\S+)\s*$")
 
@@ -763,11 +764,11 @@ def _distribution_identity(filename: Any) -> tuple[str, str] | None:
         return None
     if filename.endswith(".whl"):
         # {name}-{version}(-{build tag})?-{python tag}-{abi tag}-{platform tag}.whl (PyPA); a build tag
-        # starts with a digit.
+        # starts with an ASCII digit (packaging 26.3 `parse_wheel_filename`).
         parts = filename[: -len(".whl")].split("-")
         if len(parts) not in (5, 6) or not all(parts):
             return None
-        if len(parts) == 6 and not WHEEL_BUILD_TAG_RE.fullmatch(parts[2]):
+        if len(parts) == 6 and not WHEEL_BUILD_TAG_RE.match(parts[2]):
             return None
         return parts[0], parts[1]
     for ext in (".tar.gz", ".zip"):
@@ -984,6 +985,26 @@ def _input_inventory(repo_root: Path) -> list[dict[str, str | None]]:
     ]
 
 
+def _snapshot_inputs(repo_root: Path) -> dict[str, bytes | None]:
+    """Read every input exactly once; `None` records an absent (or non-regular) input."""
+    snapshot: dict[str, bytes | None] = {}
+    for rel in _input_paths(repo_root):
+        path = repo_root / rel
+        snapshot[rel] = path.read_bytes() if path.is_file() and not path.is_symlink() else None
+    return snapshot
+
+
+def _snapshot_parity(snapshot: dict[str, bytes | None]) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    """Run the parity decision on the captured bytes, never on the live checkout."""
+    with tempfile.TemporaryDirectory(prefix="upstream-drift-snapshot-") as tmp:
+        root = Path(tmp)
+        for rel, data in snapshot.items():
+            if data is not None:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_bytes(data)
+        return check_parity(root)
+
+
 def _git_blob_id(data: bytes, oid_len: int) -> str:
     algo = hashlib.sha1 if oid_len == 40 else hashlib.sha256
     return algo(b"blob %d\0" % len(data) + data).hexdigest()
@@ -1010,14 +1031,18 @@ def _git(repo_root: Path, *args: str) -> str:
 
 
 def _source_binding(
-    repo_root: Path, inputs: list[str], measured: dict[str, str | None] | None = None
+    repo_root: Path,
+    inputs: list[str],
+    measured: dict[str, str | None] | None = None,
+    snapshot: dict[str, bytes | None] | None = None,
 ) -> dict[str, Any]:
     """Bind to one immutable commit: input bytes equal its blobs, and GITHUB_SHA (if set) agrees.
 
     HEAD is resolved exactly once; the tree listing and every blob comparison use that captured commit ID, so
     a checkout that moves mid-run cannot pair the named commit with another revision's bytes. When `measured`
     (path -> sha256 or None, as recorded in the report) is given, the bytes compared with the commit's blobs
-    must also be the bytes those digests measured.
+    must also be the bytes those digests measured. When `snapshot` (path -> captured bytes) is given, those
+    captured bytes, the ones the parity decision evaluated, are compared instead of re-reading the checkout.
     """
     repo_root = repo_root.resolve()
     lines = _git(repo_root, "rev-parse", "--show-toplevel", "--verify", "HEAD^{commit}").splitlines()
@@ -1041,16 +1066,22 @@ def _source_binding(
     mismatched = sorted(wf_committed ^ wf_inputs)
     for rel in inputs:
         path = repo_root / rel
-        present = path.is_file() and not path.is_symlink()
+        if snapshot is not None:
+            captured = snapshot.get(rel)
+            present, irregular = captured is not None, False
+        else:
+            present = path.is_file() and not path.is_symlink()
+            irregular = path.is_symlink()
+            captured = path.read_bytes() if present else None  # one read for blob id and digest
         if rel not in committed:
-            if present or path.is_symlink() or (measured is not None and measured.get(rel) is not None):
+            if present or irregular or (measured is not None and measured.get(rel) is not None):
                 mismatched.append(rel)
             continue
         mode, oid = committed[rel]
-        if not present or mode not in ("100644", "100755"):
+        if captured is None or mode not in ("100644", "100755"):
             mismatched.append(rel)
             continue
-        data = path.read_bytes()  # one read: the blob id and the measured digest describe the same bytes
+        data = captured
         if _git_blob_id(data, len(oid)) != oid or (
             measured is not None and measured.get(rel) != hashlib.sha256(data).hexdigest()
         ):
@@ -1317,8 +1348,14 @@ def main(argv: list[str] | None = None) -> int:
         "online": args.online,
         "fail_on_drift": args.fail_on_drift,
     }
-    errors, targets = check_parity(repo_root)
-    inputs = _input_inventory(repo_root)  # the exact bytes parity read; re-hashed before promotion
+    # One snapshot: the parity decision, the derived targets and the measured digests all come from these
+    # bytes, and the source binding compares the same bytes with the named commit's blobs.
+    snapshot = _snapshot_inputs(repo_root)
+    errors, targets = _snapshot_parity(snapshot)
+    inputs = [
+        {"path": rel, "sha256": hashlib.sha256(data).hexdigest() if data is not None else None}
+        for rel, data in snapshot.items()
+    ]
     for err in errors:
         # --online never publishes a receipt over offline pin disagreement, even without --check-parity.
         print(f"[FAIL] {err}", file=sys.stderr)
@@ -1336,6 +1373,7 @@ def main(argv: list[str] | None = None) -> int:
             repo_root,
             [entry["path"] for entry in inputs],
             {entry["path"]: entry["sha256"] for entry in inputs},
+            snapshot,
         )
         report = build_report(invocation, source, inputs, targets, errors, items)
         text = json.dumps(report, indent=2) + "\n"
