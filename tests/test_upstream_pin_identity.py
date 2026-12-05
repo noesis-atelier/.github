@@ -40,7 +40,9 @@ FIXTURE = ROOT
 
 def _git(repo: pathlib.Path, *args: str) -> str:
     argv = ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"]
-    argv += ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args]
+    argv += ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+    # No detached auto-gc/maintenance: it could still be writing .git/objects while the fixture is removed.
+    argv += ["-c", "gc.auto=0", "-c", "maintenance.auto=false", *args]
     return subprocess.run(argv, cwd=repo, check=True, capture_output=True, text=True).stdout
 
 
