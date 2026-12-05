@@ -662,7 +662,6 @@ class TestReportPublication(unittest.TestCase):
         rc, report, _ = _main(None)
         self.assertEqual(rc, 0)
         targets = _targets()
-        source = drift._source_binding(FIXTURE, [i["path"] for i in report["inputs"]])
 
         def tamper(fn: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
             bad = copy.deepcopy(report)
@@ -686,6 +685,7 @@ class TestReportPublication(unittest.TestCase):
             "wrong outcome": lambda r: r.__setitem__("exit_code", 3),
         }
         with mock.patch.dict(os.environ, _env(), clear=True):
+            source = drift._source_binding(FIXTURE, [i["path"] for i in report["inputs"]])
             drift.validate_report(report, FIXTURE, report["invocation"], targets, source)
             for label, fn in cases.items():
                 with self.subTest(label), self.assertRaises(drift.UnpublishableReport):
