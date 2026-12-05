@@ -12,15 +12,26 @@ Verifies 1:1 parity across:
   - STARRED_DOMAIN_OVERLAYS.json SPDX allowlist <-> scaffold_tier0_repo.OSI_ALLOWLIST
 
 Optionally queries live GitHub Releases/Tags and PyPI JSON API (--online). Online mode is a fail-closed
-receipt (ADR-0003): every target must resolve to a canonical, non-archived upstream (REST metadata) whose
-reviewed tag still exists and peels to the pinned commit (anonymous `git ls-remote`); any lookup failure or
-identity failure exits 3.
+receipt (ADR-0003): every target must resolve to its reviewed, canonical, non-archived upstream (complete REST
+metadata) whose reviewed tag still exists (anonymous `git ls-remote`). Evidence is kept per class: pinned Git
+objects (tag peels to the reviewed 40-char SHA), observed version tags (version-only pins; existence only),
+and PyPI package artifacts (exact pinned release with usable sha256-digested files, plus PyPI publisher
+attestations where provenance is claimed). Any lookup failure, incomplete evidence or identity failure
+exits 3.
+
+Every invocation with --json-out publishes exactly one report for that invocation: it is bound to the
+checked-out commit, its input inventory, the checker digest and the run/attempt, validated, staged under
+a unique name and atomically promoted. A report that cannot be attributed or validated is never
+published (exit 4).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import datetime as dt
+import hashlib
 import http.client
 import json
 import os
@@ -28,9 +39,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -53,9 +66,67 @@ PRECOMMIT_PIN_SOURCES = (
     "templates/tier0-project-scaffold/.pre-commit-config.yaml.tmpl",
     "scripts/scaffold_tier0_repo.py",
 )
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+UTC_STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 INTEGRITY_FAILURE_STATUSES = frozenset(
-    {"lookup-failed", "archived", "non-canonical", "pin-withdrawn", "identity-mismatch"}
+    {"lookup-failed", "unresolved", "archived", "non-canonical", "pin-withdrawn", "identity-mismatch"}
 )
+ITEM_STATUSES = INTEGRITY_FAILURE_STATUSES | {"current", "drift-available"}
+GIT_OBJECT_EVIDENCE = frozenset({"matched", "mismatched", "not-claimed", "unresolved"})
+VERSION_TAG_EVIDENCE = frozenset({"observed", "absent", "unresolved"})
+PACKAGE_EVIDENCE = frozenset(
+    {
+        "not-claimed",
+        "published",
+        "provenance-verified",
+        "withdrawn",
+        "unavailable",
+        "unresolved",
+        "mismatched",
+    }
+)
+PACKAGE_VERIFIED = frozenset({"published", "provenance-verified"})
+
+REPORT_SCHEMA = "studio.upstream-drift.v3"
+OUTCOME_EXIT_CODES = {
+    "pass": 0,
+    "parity-only": 0,
+    "parity-failed": 1,
+    "drift-gated": 2,
+    "integrity-failed": 3,
+}
+EXIT_UNPUBLISHABLE = 4
+CHECKER_REL = "scripts/check_upstream_drift.py"
+REQUIRED_PARITY_FILES = (
+    "STUDIO_ORG_MANIFEST.json",
+    "STARRED_DOMAIN_OVERLAYS.json",
+    "upstream-map.toml",
+    "UPSTREAM.md",
+    "mise.toml",
+    "pyproject.toml",
+    ".pre-commit-config.yaml",
+    "templates/tier0-project-scaffold/.github/workflows/ci.yml.tmpl",
+    ".github/workflows/ci.yml",
+    ".github/workflows/_tier0-python-gate.yml",
+    ".github/workflows/_tier0-web-creative-gate.yml",
+    ".github/workflows/_tier0-security-gate.yml",
+)
+
+# Reviewed publisher/repository of every consumed toolchain component. This binding is independent of the
+# URLs under examination: upstream-map.toml and the UPSTREAM.md register must both agree with it.
+REVIEWED_TOOL_SOURCES: dict[str, str] = {
+    "uv": "astral-sh/uv",
+    "mise": "jdx/mise",
+    "ruff": "astral-sh/ruff",
+    "ast_grep": "ast-grep/ast-grep",
+    "gitleaks": "gitleaks/gitleaks",
+    "zizmor": "zizmorcore/zizmor",
+    "trivy": "aquasecurity/trivy",
+    "prek": "j178/prek",
+    "orca": "stablyai/orca",
+    "codebase_memory_mcp": "DeusData/codebase-memory-mcp",
+    "xerj": "xerj-org/xerj",
+}
 
 
 class UpstreamNotFound(LookupError):
@@ -66,12 +137,21 @@ class UpstreamLookupError(RuntimeError):
     """The upstream API could not be reached or answered with a non-404 failure."""
 
 
-PYPI_PACKAGES: dict[str, str] = {
-    "ruff": "ruff",
-    "ast_grep": "ast-grep-cli",
-    "prek": "prek",
-    "zizmor": "zizmor",
-    "codebase_memory_mcp": "codebase-memory-mcp",
+class UnpublishableReport(RuntimeError):
+    """The report cannot be attributed to this invocation or failed validation; nothing is published."""
+
+
+# Tool -> (PyPI package, provenance claimed). Package evidence always means the exact pinned release has
+# usable (non-yanked) files with sha256 digests. Provenance is claimed only where PyPI serves publisher
+# attestations for the pinned release (prek: GitHub j178/prek release.yml); every usable file must then be
+# attested by the reviewed repository with a subject digest equal to PyPI's sha256. These are PyPI-verified
+# PEP 740 attestations; their Sigstore signatures are not re-verified here.
+PYPI_PACKAGES: dict[str, tuple[str, bool]] = {
+    "ruff": ("ruff", False),
+    "ast_grep": ("ast-grep-cli", False),
+    "prek": ("prek", True),
+    "zizmor": ("zizmor", False),
+    "codebase_memory_mcp": ("codebase-memory-mcp", False),
 }
 
 EXPECTED_OSI_ALLOWLIST = {
@@ -149,23 +229,9 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
     )
     wf_dir = repo_root / ".github" / "workflows"
 
-    required = [
-        manifest_path,
-        overlays_path,
-        upstream_map_path,
-        upstream_md_path,
-        mise_path,
-        pyproject_path,
-        precommit_path,
-        ci_tmpl_path,
-        wf_dir / "ci.yml",
-        wf_dir / "_tier0-python-gate.yml",
-        wf_dir / "_tier0-web-creative-gate.yml",
-        wf_dir / "_tier0-security-gate.yml",
-    ]
-    for req in required:
-        if not req.is_file():
-            errors.append(f"Missing required parity file: {req.relative_to(repo_root)}")
+    for rel in REQUIRED_PARITY_FILES:
+        if not (repo_root / rel).is_file():
+            errors.append(f"Missing required parity file: {rel}")
     if errors:
         return errors, {}
 
@@ -195,6 +261,7 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
         errors.append("upstream-map.toml missing non-empty [toolchain] table")
         return errors, {}
 
+    md_rows = _parse_upstream_md(upstream_md_path, errors)
     targets: dict[str, dict[str, Any]] = {}
     for raw_key, entry in sorted(toml_tools.items()):
         norm_k = _norm_key(raw_key)
@@ -208,11 +275,37 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
                 f"upstream-map.toml {raw_key}={pin!r} != "
                 f"STUDIO_ORG_MANIFEST pinned_toolchain={pinned_norm[norm_k]!r}"
             )
+        # Publisher identity comes from the reviewed binding, never from the map URL under examination; the
+        # map and the UPSTREAM.md register must both agree with it (ADR-0003).
+        reviewed = REVIEWED_TOOL_SOURCES.get(norm_k)
+        if reviewed is None:
+            errors.append(f"upstream-map.toml [toolchain.{raw_key}] has no reviewed publisher/repository")
+        else:
+            if not repo_url.startswith("https://github.com/") or gh_repo.casefold() != reviewed.casefold():
+                errors.append(
+                    f"upstream-map.toml {raw_key} repo {repo_url!r} != reviewed source https://github.com/{reviewed}"
+                )
+            row = md_rows.get(reviewed)
+            if row is None:
+                errors.append(f"UPSTREAM.md missing reviewed component {reviewed!r} ({raw_key})")
+            else:
+                if row["repo"].casefold() != reviewed.casefold():
+                    errors.append(
+                        f"UPSTREAM.md {reviewed} source URL {row['url']!r} != reviewed https://github.com/{reviewed}"
+                    )
+                if row["pin"].lstrip("v") != pinned_norm.get(norm_k, "").lstrip("v"):
+                    errors.append(
+                        f"UPSTREAM.md {reviewed} pin={row['pin']!r} != pinned_toolchain "
+                        f"{pinned_norm.get(norm_k, '')!r} ({norm_k})"
+                    )
+        package, provenance_claimed = PYPI_PACKAGES.get(norm_k, ("", False))
         targets[raw_key] = {
             "category": "toolchain",
-            "repo": gh_repo,
+            "repo": reviewed or gh_repo,
             "pinned": pin,
-            "pypi_package": PYPI_PACKAGES.get(norm_k, ""),
+            "expected_sha": None,
+            "pypi_package": package,
+            "provenance_claimed": provenance_claimed,
         }
 
     # 2. mise.toml [tools] exact pins <-> pinned_toolchain (ADR-0003: floating prefixes are rejected)
@@ -282,26 +375,10 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
             "pinned": frozen,
             "expected_sha": sha,
             "pypi_package": "",
+            "provenance_claimed": False,
         }
 
-    # 5. UPSTREAM.md <-> upstream-map.toml / pinned_toolchain & workflow SHAs
-    md_rows = _parse_upstream_md(upstream_md_path, errors)
-    md_tool_map = {
-        "astral-sh/ruff": ("ruff", f"v{pinned_norm.get('ruff', '').lstrip('v')}"),
-        "ast-grep/ast-grep": ("ast_grep", pinned_norm.get("ast_grep", "")),
-        "j178/prek": ("prek", pinned_norm.get("prek", "")),
-        "stablyai/orca": ("orca", pinned_norm.get("orca", "")),
-        "DeusData/codebase-memory-mcp": ("codebase_memory_mcp", pinned_norm.get("codebase_memory_mcp", "")),
-        "xerj-org/xerj": ("xerj", pinned_norm.get("xerj", "")),
-    }
-    for md_comp, (norm_k, expected_pin) in md_tool_map.items():
-        if md_comp not in md_rows:
-            errors.append(f"UPSTREAM.md missing component {md_comp!r}")
-        elif md_rows[md_comp]["pin"] != expected_pin:
-            errors.append(
-                f"UPSTREAM.md {md_comp} pin={md_rows[md_comp]['pin']!r} != {expected_pin!r} ({norm_k})"
-            )
-
+    # 5. UPSTREAM.md register (parsed above) <-> workflow SHAs.
     # Verify every external GitHub Action in .github/workflows/*.yml & ci.yml.tmpl is 40-char SHA pinned
     # and matches UPSTREAM.md
     wf_files = sorted(wf_dir.glob("*.yml")) + [ci_tmpl_path]
@@ -335,12 +412,20 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
                 errors.append(
                     f"UPSTREAM.md {comp}: SHA pin lacks a reviewed `vX.Y.Z` tag for identity checks"
                 )
+            # Workflows consume `uses: <component>@<sha>`; the register URL must name that same publisher and
+            # repository, so a mirror URL can never stand in for the consumed action.
+            if row["repo"].casefold() != comp.casefold():
+                errors.append(
+                    f"UPSTREAM.md {comp}: source URL {row['url']!r} does not name the consumed "
+                    f"publisher/repository {comp!r}"
+                )
             targets[comp] = {
                 "category": "github-action",
-                "repo": row["repo"],
+                "repo": comp,
                 "pinned": m_tag.group(1) if m_tag else row["pin"],
                 "expected_sha": row["pin"].lower(),
                 "pypi_package": "",
+                "provenance_claimed": False,
             }
 
     # 6. Workflow & template tool pin checks
@@ -486,59 +571,194 @@ def _ls_remote_tags(repo: str, tags: list[str]) -> dict[str, str]:
     return resolved
 
 
-def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, str]:
-    """Verify canonical, non-archived upstream and that the reviewed tag still resolves to the pin."""
+def _repo_metadata_gaps(meta: Any) -> list[str]:
+    """Fields missing from a REST repository payload; any gap leaves canonical identity undetermined."""
+    if not isinstance(meta, dict):
+        return ["payload"]
+    gaps = [] if isinstance(meta.get("full_name"), str) and meta["full_name"] else ["full_name"]
+    return gaps + [flag for flag in ("fork", "archived", "disabled") if not isinstance(meta.get(flag), bool)]
+
+
+def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, Any]:
+    """Verify the reviewed upstream is canonical and maintained, and classify the tag evidence for the pin.
+
+    `git_object` is `matched` only when a reviewed 40-char SHA exists and the tag peels to it. Version-only
+    pins have no reviewed object, so their tag is merely `observed` (it exists today) and is never counted as
+    verified.
+    """
+    claimed = "unresolved" if expected_sha else "not-claimed"
+
+    def fail(kind: str, detail: str, git_object: str = claimed, tag: str = "unresolved", **extra: str):
+        return {"failure": kind, "detail": detail, "git_object": git_object, "version_tag": tag, **extra}
+
     try:
         meta = _api_get(f"repos/{repo}")
-        if not isinstance(meta, dict):
-            raise UpstreamLookupError(f"repos/{repo}: unexpected payload")
-        if meta.get("archived") or meta.get("disabled"):
-            return {"failure": "archived", "detail": "upstream repository is archived or disabled"}
-        full_name = str(meta.get("full_name") or "")
-        if full_name.lower() != repo.lower() or meta.get("fork"):
-            return {
-                "failure": "non-canonical",
-                "detail": f"pinned {repo} resolves to {full_name or '?'} (fork={bool(meta.get('fork'))})",
-            }
+        gaps = _repo_metadata_gaps(meta)
+        if gaps:
+            return fail("unresolved", f"repos/{repo}: incomplete repository metadata ({', '.join(gaps)})")
+        if meta["archived"] or meta["disabled"]:
+            return fail("archived", "upstream repository is archived or disabled")
+        if meta["full_name"].casefold() != repo.casefold() or meta["fork"]:
+            return fail(
+                "non-canonical", f"reviewed {repo} resolves to {meta['full_name']} (fork={meta['fork']})"
+            )
         candidates = [pinned] if pinned.startswith("v") else [pinned, f"v{pinned}"]
         resolved = _ls_remote_tags(repo, candidates)
         tag = next((c for c in candidates if c in resolved), None)
         if tag is None:
-            return {"failure": "pin-withdrawn", "detail": f"tag {'/'.join(candidates)} not found upstream"}
+            return fail("pin-withdrawn", f"tag {'/'.join(candidates)} not found upstream", tag="absent")
         commit = resolved[tag]
         if not SHA40_RE.fullmatch(commit):
-            return {"failure": "lookup-failed", "detail": f"tag {tag} did not resolve to a 40-char commit"}
+            return fail("lookup-failed", f"tag {tag} did not resolve to a 40-char commit")
         if expected_sha and commit != expected_sha.lower():
-            return {
-                "failure": "identity-mismatch",
-                "detail": f"tag {tag} -> {commit[:12]} != pinned {expected_sha[:12]}",
-                "verified_tag": tag,
-                "resolved_commit": commit,
-            }
+            return fail(
+                "identity-mismatch",
+                f"tag {tag} -> {commit[:12]} != pinned {expected_sha[:12]}",
+                git_object="mismatched",
+                tag="observed",
+                verified_tag=tag,
+                resolved_commit=commit,
+            )
         return {
             "failure": "",
-            "detail": f"tag {tag} -> {commit[:12]}",
+            "detail": f"tag {tag} -> {commit[:12]}"
+            + ("" if expected_sha else " (observed; no reviewed SHA)"),
+            "git_object": "matched" if expected_sha else "not-claimed",
+            "version_tag": "observed",
             "verified_tag": tag,
             "resolved_commit": commit,
         }
     except UpstreamNotFound as exc:
-        return {"failure": "lookup-failed", "detail": f"not found: {exc}"}
+        return fail("lookup-failed", f"not found: {exc}")
     except UpstreamLookupError as exc:
-        return {"failure": "lookup-failed", "detail": str(exc)}
+        return fail("lookup-failed", str(exc))
 
 
-def _query_pypi(pkg: str) -> str:
+def _pypi_get(path: str, attempts: int = 2) -> Any:
+    """GET a PyPI JSON path; HTTP 404 is definitive, every other failure retries once then raises."""
+    headers = {"Accept": "application/vnd.pypi.integrity.v1+json"} if path.startswith("integrity/") else None
+    for attempt in range(1, attempts + 1):
+        try:
+            return _https_get_json(f"https://pypi.org/{path}", headers=headers)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                raise UpstreamNotFound(path) from exc
+            if attempt == attempts:
+                raise UpstreamLookupError(f"GET pypi {path}: HTTP {exc.code}") from exc
+        except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError, ValueError) as exc:
+            if attempt == attempts:
+                raise UpstreamLookupError(f"GET pypi {path}: {type(exc).__name__}") from exc
+    raise UpstreamLookupError(path)
+
+
+def _query_pypi_latest(pkg: str) -> str:
+    """Latest PyPI version (advisory drift only); anything but a non-empty string is `unknown`."""
     try:
-        data = _https_get_json(f"https://pypi.org/pypi/{pkg}/json")
-        if isinstance(data, dict):
-            info = data.get("info", {})
-            if isinstance(info, dict):
-                ver = str(info.get("version", "")).strip()
-                if ver:
-                    return ver
-    except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError, ValueError):
-        pass
-    return "unknown"
+        data = _pypi_get(f"pypi/{pkg}/json")
+    except (UpstreamNotFound, UpstreamLookupError):
+        return "unknown"
+    info = data.get("info") if isinstance(data, dict) else None
+    ver = info.get("version") if isinstance(info, dict) else None
+    return ver.strip() if isinstance(ver, str) and ver.strip() else "unknown"
+
+
+def _attested_subjects(attestation: Any) -> set[tuple[str, str]] | None:
+    try:
+        statement = json.loads(base64.b64decode(attestation["envelope"]["statement"], validate=True))
+        return {(str(s["name"]), str(s["digest"]["sha256"]).lower()) for s in statement["subject"]}
+    except (KeyError, TypeError, ValueError, binascii.Error):
+        return None
+
+
+def _provenance_problem(prov: Any, filename: str, digest: str, repo: str) -> tuple[str, str] | None:
+    """Return (failure, detail) unless every PyPI attestation bundle binds this file to the reviewed repo."""
+    bundles = prov.get("attestation_bundles") if isinstance(prov, dict) else None
+    if not isinstance(bundles, list) or not bundles:
+        return "unresolved", "no attestation bundles"
+    for bundle in bundles:
+        publisher = bundle.get("publisher") if isinstance(bundle, dict) else None
+        attestations = bundle.get("attestations") if isinstance(bundle, dict) else None
+        if not isinstance(publisher, dict) or not isinstance(attestations, list) or not attestations:
+            return "unresolved", "malformed attestation bundle"
+        if (
+            publisher.get("kind") != "GitHub"
+            or str(publisher.get("repository", "")).casefold() != repo.casefold()
+        ):
+            return "identity-mismatch", (
+                f"publisher {publisher.get('kind')}:{publisher.get('repository')} != GitHub:{repo}"
+            )
+        for attestation in attestations:
+            subjects = _attested_subjects(attestation)
+            if subjects is None:
+                return "unresolved", "malformed attestation statement"
+            if (filename, digest) not in subjects:
+                return "identity-mismatch", "attested subject digest != PyPI sha256"
+    return None
+
+
+def _verify_package(pkg: str, version: str, repo: str, provenance_claimed: bool) -> dict[str, Any]:
+    """Verify the exact pinned PyPI release is usable; where provenance is claimed, that it is attested."""
+    ver = version.lstrip("v")
+
+    def result(failure: str, state: str, detail: str, **extra: Any) -> dict[str, Any]:
+        return {"failure": failure, "package": state, "package_detail": detail, **extra}
+
+    try:
+        data = _pypi_get(f"pypi/{pkg}/{ver}/json")
+    except UpstreamNotFound:
+        return result("pin-withdrawn", "withdrawn", f"{pkg}=={ver} is not published on PyPI")
+    except UpstreamLookupError as exc:
+        return result("lookup-failed", "unavailable", str(exc))
+    info = data.get("info") if isinstance(data, dict) else None
+    files = data.get("urls") if isinstance(data, dict) else None
+    if not isinstance(info, dict) or not isinstance(files, list) or not isinstance(info.get("version"), str):
+        return result("unresolved", "unresolved", f"{pkg}=={ver}: incomplete PyPI release metadata")
+    if info["version"] != ver:
+        return result(
+            "identity-mismatch", "mismatched", f"PyPI answered {info['version']!r} for {pkg}=={ver}"
+        )
+    if info.get("yanked") is True:
+        return result("pin-withdrawn", "withdrawn", f"{pkg}=={ver}: release is yanked")
+    usable: list[tuple[str, str]] = []
+    for entry in files:
+        if not isinstance(entry, dict) or not isinstance(entry.get("filename"), str):
+            return result("unresolved", "unresolved", f"{pkg}=={ver}: incomplete file metadata")
+        if not isinstance(entry.get("yanked"), bool):
+            return result("unresolved", "unresolved", f"{entry['filename']}: yanked state missing")
+        if entry["yanked"]:
+            continue
+        digests = entry.get("digests")
+        digest = digests.get("sha256") if isinstance(digests, dict) else None
+        if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
+            return result("unresolved", "unresolved", f"{entry['filename']}: missing sha256 digest")
+        usable.append((entry["filename"], digest))
+    if not usable:
+        reason = "every file is yanked" if files else "empty file set"
+        return result("pin-withdrawn", "withdrawn", f"{pkg}=={ver}: {reason}")
+    usable.sort()
+    extra = {
+        "package_files": len(usable),
+        "package_digest": hashlib.sha256("".join(f"{d}  {n}\n" for n, d in usable).encode()).hexdigest(),
+    }
+    if not provenance_claimed:
+        return result(
+            "", "published", f"{pkg}=={ver}: {len(usable)} usable files (no provenance claimed)", **extra
+        )
+    for name, digest in usable:
+        try:
+            prov = _pypi_get(f"integrity/{pkg}/{ver}/{name}/provenance")
+        except UpstreamNotFound:
+            return result("unresolved", "unresolved", f"{name}: claimed provenance is absent", **extra)
+        except UpstreamLookupError as exc:
+            return result("lookup-failed", "unavailable", str(exc), **extra)
+        problem = _provenance_problem(prov, name, digest, repo)
+        if problem:
+            failure, detail = problem
+            state = "mismatched" if failure == "identity-mismatch" else "unresolved"
+            return result(failure, state, f"{name}: {detail}", **extra)
+    return result(
+        "", "provenance-verified", f"{pkg}=={ver}: {len(usable)} files attested by GitHub {repo}", **extra
+    )
 
 
 def _normalize_tag(tag: str) -> str:
@@ -552,53 +772,48 @@ def _normalize_tag(tag: str) -> str:
     return t
 
 
-def _source_commit(repo_root: Path) -> str:
-    env_sha = os.environ.get("GITHUB_SHA", "").strip()
-    if SHA40_RE.fullmatch(env_sha):
-        return env_sha.lower()
-    git_bin = shutil.which("git")
-    if git_bin:
-        proc = subprocess.run(
-            [git_bin, "-C", str(repo_root), "rev-parse", "HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        if proc.returncode == 0 and SHA40_RE.fullmatch(proc.stdout.strip()):
-            return proc.stdout.strip().lower()
-    return "unknown"
-
-
-def run_online_checks(targets: dict[str, dict[str, Any]], repo_root: Path) -> dict[str, Any]:
+def run_online_checks(targets: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for key in sorted(targets.keys()):
         entry = targets[key]
         repo = str(entry.get("repo", "")).strip()
         pinned = str(entry.get("pinned", "")).strip()
-        pypi_pkg = str(entry.get("pypi_package", "")).strip()
+        pypi_pkg = str(entry.get("pypi_package") or "").strip()
+        provenance_claimed = bool(entry.get("provenance_claimed"))
         expected_sha = entry.get("expected_sha") or None
 
         identity = (
             _verify_pin(repo, pinned, expected_sha)
             if repo
-            else {"failure": "lookup-failed", "detail": "no upstream repository declared"}
+            else {
+                "failure": "lookup-failed",
+                "detail": "no upstream repository declared",
+                "git_object": "unresolved" if expected_sha else "not-claimed",
+                "version_tag": "unresolved",
+            }
+        )
+        package = (
+            _verify_package(pypi_pkg, pinned, repo, provenance_claimed)
+            if pypi_pkg
+            else {"failure": "", "package": "not-claimed", "package_detail": ""}
         )
         latest_github, published_at = _query_github(repo, pinned) if repo else ("unknown", "")
-        latest_pypi = _query_pypi(pypi_pkg) if pypi_pkg else ""
+        latest_pypi = _query_pypi_latest(pypi_pkg) if pypi_pkg else ""
 
-        norm_pinned = pinned.lstrip("v")
+        # Drift for a consumed package is judged on its registry only; no cross-channel fallback.
         latest_val: str | None = None
-        if pypi_pkg and latest_pypi and latest_pypi != "unknown":
-            latest_val = latest_pypi
-        elif latest_github and latest_github != "unknown":
+        if pypi_pkg:
+            latest_val = latest_pypi if latest_pypi != "unknown" else None
+        elif latest_github != "unknown":
             latest_val = _normalize_tag(latest_github)
 
         if identity["failure"]:
             status = identity["failure"]
+        elif package["failure"]:
+            status = package["failure"]
         elif latest_val is None:
             status = "lookup-failed"
-        elif latest_val != norm_pinned:
+        elif latest_val != pinned.lstrip("v"):
             status = "drift-available"
         else:
             status = "current"
@@ -609,50 +824,327 @@ def run_online_checks(targets: dict[str, dict[str, Any]], repo_root: Path) -> di
                 "category": entry.get("category", ""),
                 "repo": repo,
                 "pypi_package": pypi_pkg or None,
+                "provenance_claimed": provenance_claimed,
                 "pinned": pinned,
                 "expected_sha": expected_sha,
                 "verified_tag": identity.get("verified_tag"),
                 "resolved_commit": identity.get("resolved_commit"),
                 "identity_detail": identity["detail"],
+                "evidence": {
+                    "git_object": identity["git_object"],
+                    "version_tag": identity["version_tag"],
+                    "package": package["package"],
+                },
+                "package_detail": package["package_detail"] or None,
+                "package_files": package.get("package_files"),
+                "package_digest": package.get("package_digest"),
                 "latest_github": latest_github,
                 "latest_pypi": latest_pypi or None,
                 "published_at": published_at,
                 "status": status,
             }
         )
+    return items
 
-    integrity_failed = sum(1 for r in items if r["status"] in INTEGRITY_FAILURE_STATUSES)
+
+def _counts(items: list[dict[str, Any]]) -> dict[str, int]:
+    """Counts per evidence class; nothing counts as verified unless that class of evidence was verified."""
+    ev = [i["evidence"] for i in items]
+    version_only = [i for i in items if not i["expected_sha"]]
     return {
-        "schema": "studio.upstream-drift.v2",
-        "source_commit": _source_commit(repo_root),
-        "generated_at_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_count": len(items),
-        "verified_count": len(items) - integrity_failed,
-        "current_count": sum(1 for r in items if r["status"] == "current"),
-        "drift_count": sum(1 for r in items if r["status"] == "drift-available"),
-        "lookup_failed_count": sum(1 for r in items if r["status"] == "lookup-failed"),
-        "integrity_failed_count": integrity_failed,
-        "items": items,
+        "current_count": sum(1 for i in items if i["status"] == "current"),
+        "drift_count": sum(1 for i in items if i["status"] == "drift-available"),
+        "lookup_failed_count": sum(1 for i in items if i["status"] == "lookup-failed"),
+        "integrity_failed_count": sum(1 for i in items if i["status"] in INTEGRITY_FAILURE_STATUSES),
+        "git_object_claimed_count": sum(1 for i in items if i["expected_sha"]),
+        "git_object_verified_count": sum(1 for e in ev if e["git_object"] == "matched"),
+        "version_only_count": len(version_only),
+        "version_tag_observed_count": sum(
+            1 for i in version_only if i["evidence"]["version_tag"] == "observed"
+        ),
+        "package_claimed_count": sum(1 for i in items if i["pypi_package"]),
+        "package_verified_count": sum(1 for e in ev if e["package"] in PACKAGE_VERIFIED),
+        "provenance_claimed_count": sum(1 for i in items if i["provenance_claimed"]),
+        "provenance_verified_count": sum(1 for e in ev if e["package"] == "provenance-verified"),
     }
 
 
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _input_paths(repo_root: Path) -> list[str]:
+    """Every repository file the parity check and the receipt depend on (existing files only)."""
+    rels = set(REQUIRED_PARITY_FILES) | set(PRECOMMIT_PIN_SOURCES) | {CHECKER_REL}
+    wf_dir = repo_root / ".github" / "workflows"
+    rels |= {str(p.relative_to(repo_root)) for p in wf_dir.glob("*.yml")} if wf_dir.is_dir() else set()
+    return sorted(rel for rel in rels if (repo_root / rel).is_file())
+
+
+def _input_inventory(repo_root: Path) -> list[dict[str, str]]:
+    return [{"path": rel, "sha256": _sha256_file(repo_root / rel)} for rel in _input_paths(repo_root)]
+
+
+def _git(repo_root: Path, *args: str) -> str:
+    git_bin = shutil.which("git")
+    if not git_bin:
+        raise UnpublishableReport("git executable not found; the source checkout cannot be attributed")
+    try:
+        proc = subprocess.run(
+            [git_bin, "-C", str(repo_root), *args],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise UnpublishableReport(f"git {args[0]}: {type(exc).__name__}") from exc
+    if proc.returncode != 0:
+        raise UnpublishableReport(f"git {args[0]}: exit {proc.returncode} (not an attributable checkout)")
+    return proc.stdout
+
+
+def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
+    """Bind to the checked-out commit: inputs tracked and unmodified, and GITHUB_SHA (if set) agrees."""
+    repo_root = repo_root.resolve()
+    lines = _git(repo_root, "rev-parse", "--show-toplevel", "--verify", "HEAD^{commit}").splitlines()
+    if len(lines) != 2 or Path(lines[0]).resolve() != repo_root:
+        raise UnpublishableReport("repo root is not the top level of its own git checkout")
+    commit = lines[1].strip().lower()
+    if not SHA40_RE.fullmatch(commit):
+        raise UnpublishableReport("checked-out commit is not a 40-char SHA")
+    # Untracked (`??`), ignored (`!!`), modified or deleted inputs all mean the commit does not describe them.
+    dirty = _git(
+        repo_root,
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+        "--ignored=matching",
+        "--",
+        ".github/workflows",
+        *inputs,
+    )
+    if dirty.strip():
+        raise UnpublishableReport(
+            f"{len(dirty.splitlines())} input path(s) differ from checked-out commit {commit}"
+        )
+    github_sha = os.environ.get("GITHUB_SHA", "").strip().lower()
+    if github_sha and github_sha != commit:
+        raise UnpublishableReport(f"GITHUB_SHA {github_sha[:12]} != checked-out commit {commit[:12]}")
+    return {"commit": commit, "inputs_match_commit": True}
+
+
+def _run_binding() -> dict[str, Any]:
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return {"kind": "local"}
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    if not (run_id.isdigit() and attempt.isdigit() and SHA40_RE.fullmatch(os.environ.get("GITHUB_SHA", ""))):
+        raise UnpublishableReport("hosted run lacks GITHUB_RUN_ID/GITHUB_RUN_ATTEMPT/GITHUB_SHA")
+    return {
+        "kind": "github-actions",
+        "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+        "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
+        "job": os.environ.get("GITHUB_JOB", ""),
+        "run_id": int(run_id),
+        "run_attempt": int(attempt),
+    }
+
+
+def _expected_inventory(targets: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": name,
+            "repo": t["repo"],
+            "pinned": t["pinned"],
+            "expected_sha": t.get("expected_sha") or None,
+            "pypi_package": t.get("pypi_package") or None,
+            "provenance_claimed": bool(t.get("provenance_claimed")),
+        }
+        for name, t in sorted(targets.items())
+    ]
+
+
+def _expected_outcome(report: dict[str, Any]) -> str:
+    inv = report["invocation"]
+    if report["parity_errors"]:
+        return "parity-failed"
+    if not inv["online"]:
+        return "parity-only"
+    if report["checked_count"] == 0 or report["integrity_failed_count"]:
+        return "integrity-failed"
+    if inv["fail_on_drift"] and report["drift_count"]:
+        return "drift-gated"
+    return "pass"
+
+
+def build_report(
+    invocation: dict[str, Any],
+    source: dict[str, Any],
+    inputs: list[dict[str, str]],
+    targets: dict[str, dict[str, Any]],
+    parity_errors: list[str],
+    items: list[dict[str, Any]],
+) -> dict[str, Any]:
+    report: dict[str, Any] = {
+        "schema": REPORT_SCHEMA,
+        "outcome": "",
+        "exit_code": -1,
+        "invocation": invocation,
+        "run": _run_binding(),
+        "source": source,
+        "checker_sha256": _sha256_file(Path(__file__).resolve()),
+        "inputs": inputs,
+        "generated_at_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "expected_targets": _expected_inventory(targets),
+        "parity_errors": list(parity_errors),
+        **_counts(items),
+        "items": items,
+    }
+    report["outcome"] = _expected_outcome(report)
+    report["exit_code"] = OUTCOME_EXIT_CODES[report["outcome"]]
+    return report
+
+
+def _check_item(item: dict[str, Any], expected: dict[str, Any]) -> str | None:
+    for field in ("repo", "pinned", "expected_sha", "pypi_package", "provenance_claimed"):
+        if item.get(field) != expected[field]:
+            return f"{field}={item.get(field)!r} != expected {expected[field]!r}"
+    status, ev = item.get("status"), item.get("evidence")
+    if status not in ITEM_STATUSES or not isinstance(ev, dict):
+        return f"invalid status/evidence {status!r}"
+    git_obj, tag, pkg = ev.get("git_object"), ev.get("version_tag"), ev.get("package")
+    if git_obj not in GIT_OBJECT_EVIDENCE or tag not in VERSION_TAG_EVIDENCE or pkg not in PACKAGE_EVIDENCE:
+        return "evidence value outside its enum"
+    if (git_obj == "not-claimed") != (not expected["expected_sha"]):
+        return "git-object claim does not match the reviewed pin"
+    if (pkg == "not-claimed") != (not expected["pypi_package"]):
+        return "package claim does not match the reviewed package"
+    if pkg == "provenance-verified" and not expected["provenance_claimed"]:
+        return "provenance verified without a claim"
+    if git_obj == "matched" and item.get("resolved_commit") != expected["expected_sha"]:
+        return "matched git object differs from the reviewed SHA"
+    if tag == "observed" and not SHA40_RE.fullmatch(str(item.get("resolved_commit") or "")):
+        return "observed tag lacks a resolved commit"
+    if status not in INTEGRITY_FAILURE_STATUSES:
+        if tag != "observed" or git_obj not in ("matched", "not-claimed"):
+            return f"status {status} without verified tag evidence"
+        if pkg not in ("not-claimed", *PACKAGE_VERIFIED):
+            return f"status {status} without verified package evidence"
+        if expected["provenance_claimed"] and pkg != "provenance-verified":
+            return f"status {status} without the claimed provenance"
+    return None
+
+
+def validate_report(
+    report: Any,
+    repo_root: Path,
+    invocation: dict[str, Any],
+    targets: dict[str, dict[str, Any]],
+    source: dict[str, Any],
+) -> None:
+    """Fail closed unless the report is complete, unique, consistent and bound to this invocation."""
+
+    def bad(msg: str) -> UnpublishableReport:
+        return UnpublishableReport(f"report validation failed: {msg}")
+
+    repo_root = repo_root.resolve()
+
+    if not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA:
+        raise bad("schema")
+    if report.get("invocation") != invocation:
+        raise bad("invocation binding")
+    if report.get("run") != _run_binding():
+        raise bad("run/attempt binding")
+    if report.get("source") != source or not SHA40_RE.fullmatch(str(source.get("commit", ""))):
+        raise bad("source binding")
+    checker = _sha256_file(Path(__file__).resolve())
+    if report.get("checker_sha256") != checker or _sha256_file(repo_root / CHECKER_REL) != checker:
+        raise bad("checker is not the checked-out scripts/check_upstream_drift.py")
+    if report.get("inputs") != _input_inventory(repo_root):
+        raise bad("input inventory changed since the parity check")
+    if not UTC_STAMP_RE.fullmatch(str(report.get("generated_at_utc", ""))):
+        raise bad("generated_at_utc")
+    inventory = _expected_inventory(targets)
+    if report.get("expected_targets") != inventory:
+        raise bad("expected target inventory")
+    items = report.get("items")
+    if not isinstance(report.get("parity_errors"), list) or not isinstance(items, list):
+        raise bad("parity_errors/items")
+    if report["parity_errors"] or not invocation["online"]:
+        if items:
+            raise bad("items present without an online check")
+    else:
+        names = [i.get("name") if isinstance(i, dict) else None for i in items]
+        if len(set(names)) != len(names):
+            raise bad("duplicate item rows")
+        if names != [t["name"] for t in inventory]:
+            raise bad("item rows do not equal the expected target inventory")
+        for item, expected in zip(items, inventory, strict=True):
+            problem = _check_item(item, expected)
+            if problem:
+                raise bad(f"{item['name']}: {problem}")
+    if any(report.get(k) != v for k, v in _counts(items).items()):
+        raise bad("counts do not match item rows")
+    outcome = _expected_outcome(report)
+    if report.get("outcome") != outcome or report.get("exit_code") != OUTCOME_EXIT_CODES[outcome]:
+        raise bad("outcome/exit_code")
+
+
+def _publish(path: Path, text: str, invocation_id: str) -> None:
+    """Stage under an invocation-unique name, verify the staged bytes, then atomically promote."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, staged_name = tempfile.mkstemp(
+        prefix=f".{path.name}.{invocation_id}.", suffix=".partial", dir=path.parent
+    )
+    staged = Path(staged_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        if staged.read_text(encoding="utf-8") != text:
+            raise UnpublishableReport("staged report bytes differ from the validated report")
+        os.replace(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def render_markdown(report: dict[str, Any]) -> str:
+    run = report["run"]
+    run_label = (
+        f"run `{run['run_id']}` attempt `{run['run_attempt']}`" if run["kind"] != "local" else "local run"
+    )
     lines = [
         "### Studio Org Weekly Upstream Release Drift Report",
         "",
+        f"- Outcome: `{report['outcome']}` (exit `{report['exit_code']}`) | Source commit: "
+        f"`{report['source']['commit']}` | {run_label} | Generated: `{report['generated_at_utc']}`",
         f"- Checked: `{report['checked_count']}` | Current: `{report['current_count']}` | "
-        f"Drift Available: `{report['drift_count']}` | "
-        f"Lookup Failed: `{report['lookup_failed_count']}` | "
-        f"Identity Verified: `{report['verified_count']}/{report['checked_count']}`",
-        f"- Source commit: `{report['source_commit']}` | Generated: `{report['generated_at_utc']}`",
-        "",
-        "| Component | Category | Pinned | Pin Identity | GitHub Latest | PyPI Latest | Status |",
-        "|---|---|---|---|---|---|---|",
+        f"Drift Available: `{report['drift_count']}` | Lookup Failed: `{report['lookup_failed_count']}` | "
+        f"Integrity Failed: `{report['integrity_failed_count']}`",
+        f"- Pinned Git objects verified: `{report['git_object_verified_count']}/"
+        f"{report['git_object_claimed_count']}` | Version-only tags observed (identity not verified): "
+        f"`{report['version_tag_observed_count']}/{report['version_only_count']}` | PyPI releases verified: "
+        f"`{report['package_verified_count']}/{report['package_claimed_count']}` | Package provenance "
+        f"verified: `{report['provenance_verified_count']}/{report['provenance_claimed_count']}`",
     ]
+    lines += [f"- Parity error: {err}" for err in report["parity_errors"]]
+    if report["items"]:
+        lines += [
+            "",
+            "| Component | Category | Pinned | Git Object | Tag Evidence | Package | GitHub Latest "
+            "| PyPI Latest | Status |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
     for item in report["items"]:
+        ev = item["evidence"]
         lines.append(
-            f"| `{item['name']}` | `{item['category']}` | `{item['pinned']}` | `{item['identity_detail']}` | "
-            f"`{item['latest_github']}` | `{item['latest_pypi'] or '-'}` | `{item['status']}` |"
+            f"| `{item['name']}` | `{item['category']}` | `{item['pinned']}` | `{ev['git_object']}` | "
+            f"`{item['identity_detail']}` | `{ev['package']}` | `{item['latest_github']}` | "
+            f"`{item['latest_pypi'] or '-'}` | `{item['status']}` |"
         )
     return "\n".join(lines) + "\n"
 
@@ -669,42 +1161,56 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.check_parity and not args.online:
         args.check_parity = True
+    if args.json_out is not None:
+        # A previous invocation's file must never survive as this invocation's report.
+        args.json_out.unlink(missing_ok=True)
 
     repo_root = args.repo_root.resolve()
+    invocation = {
+        "id": uuid.uuid4().hex,
+        "check_parity": args.check_parity,
+        "online": args.online,
+        "fail_on_drift": args.fail_on_drift,
+    }
     errors, targets = check_parity(repo_root)
-    if args.check_parity:
-        if errors:
-            for err in errors:
-                print(f"[FAIL] {err}", file=sys.stderr)
-            return 1
+    inputs = _input_inventory(repo_root)  # the exact bytes parity read; re-hashed before promotion
+    for err in errors:
+        # --online never publishes a receipt over offline pin disagreement, even without --check-parity.
+        print(f"[FAIL] {err}", file=sys.stderr)
+    if not errors and args.check_parity:
         print(f"CHECK_UPSTREAM_PARITY_OK=1 targets={len(targets)}")
 
-    if args.online:
-        if errors:
-            # Never publish a drift receipt for a control plane whose offline pins disagree (ADR-0003).
-            for err in errors:
-                print(f"[FAIL] {err}", file=sys.stderr)
-            return 1
-        report = run_online_checks(targets, repo_root)
-        if args.json_out is not None:
-            args.json_out.parent.mkdir(parents=True, exist_ok=True)
-            args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        md = render_markdown(report)
-        if args.markdown_out is not None:
-            args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
-            args.markdown_out.write_text(md, encoding="utf-8")
-        print(md)
-        failed = [i for i in report["items"] if i["status"] in INTEGRITY_FAILURE_STATUSES]
-        if report["checked_count"] == 0 or failed:
-            if report["checked_count"] == 0:
-                print("[FAIL] empty upstream receipt: zero targets checked", file=sys.stderr)
-            for item in failed:
-                print(f"[FAIL] {item['name']}: {item['status']} ({item['identity_detail']})", file=sys.stderr)
-            return 3
-        if args.fail_on_drift and report["drift_count"] > 0:
-            return 2
+    items = run_online_checks(targets) if args.online and not errors else []
+    publishing = args.online or args.json_out is not None or args.markdown_out is not None
+    if not publishing:
+        return 1 if errors else 0
 
-    return 0
+    try:
+        # Bound after the online phase: inputs must still be the committed bytes that parity read.
+        source = _source_binding(repo_root, [entry["path"] for entry in inputs])
+        report = build_report(invocation, source, inputs, targets, errors, items)
+        text = json.dumps(report, indent=2) + "\n"
+        validate_report(json.loads(text), repo_root, invocation, targets, source)
+        if args.json_out is not None:
+            _publish(args.json_out, text, invocation["id"])
+    except (UnpublishableReport, OSError) as exc:
+        print(f"[FAIL] report not published: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return EXIT_UNPUBLISHABLE
+
+    md = render_markdown(report)
+    if args.markdown_out is not None:
+        args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
+        args.markdown_out.write_text(md, encoding="utf-8")
+    if args.online:
+        print(md)
+    if report["outcome"] == "integrity-failed":
+        if report["checked_count"] == 0:
+            print("[FAIL] empty upstream receipt: zero targets checked", file=sys.stderr)
+        for item in report["items"]:
+            if item["status"] in INTEGRITY_FAILURE_STATUSES:
+                detail = "; ".join(filter(None, (item["identity_detail"], item["package_detail"])))
+                print(f"[FAIL] {item['name']}: {item['status']} ({detail})", file=sys.stderr)
+    return report["exit_code"]
 
 
 if __name__ == "__main__":

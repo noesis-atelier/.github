@@ -1,6 +1,8 @@
 # Scheduled Weekly Upstream Release Drift Audit for noesis-atelier/.github.
 # Strictly read-only; uploads structured JSON drift report artifact and step summary.
 # Fails closed (exit 3) on unverified pin identity or lookup failure; drift stays advisory (ADR-0003).
+# The report path is unique per run attempt and appears only after the checker binds the report to this
+# checkout, run and attempt, validates it and atomically promotes it; otherwise nothing is uploaded (exit 4).
 
 name: Studio Org — Weekly Upstream Drift
 
@@ -39,10 +41,12 @@ jobs:
       - name: Check upstream parity and query GitHub & PyPI drift against UPSTREAM.md pins
         env:
           GH_TOKEN: ${{ github.token }}
-          REPORT_PATH: ${{ runner.temp }}/upstream-drift-report.json
+          REPORT_DIR: ${{ runner.temp }}/upstream-drift-${{ github.run_id }}-${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -- "${REPORT_DIR}"
+          REPORT_PATH="${REPORT_DIR}/upstream-drift-report.json"
           python3 scripts/check_upstream_drift.py \
             --check-parity \
             --online \
@@ -53,7 +57,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: weekly-upstream-drift-report
-          path: ${{ runner.temp }}/upstream-drift-report.json
+          name: weekly-upstream-drift-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/upstream-drift-${{ github.run_id }}-${{ github.run_attempt }}/upstream-drift-report.json
           retention-days: 30
           if-no-files-found: error
