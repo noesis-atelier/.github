@@ -12,8 +12,9 @@ Verifies 1:1 parity across:
   - STARRED_DOMAIN_OVERLAYS.json SPDX allowlist <-> scaffold_tier0_repo.OSI_ALLOWLIST
 
 Optionally queries live GitHub Releases/Tags and PyPI JSON API (--online). Online mode is a fail-closed
-receipt (ADR-0003): every target must resolve to a canonical, non-archived upstream whose reviewed tag still
-exists and dereferences to the pinned commit; any lookup failure or identity failure exits 3.
+receipt (ADR-0003): every target must resolve to a canonical, non-archived upstream (REST metadata) whose
+reviewed tag still exists and peels to the pinned commit (anonymous `git ls-remote`); any lookup failure or
+identity failure exits 3.
 """
 
 from __future__ import annotations
@@ -451,6 +452,36 @@ def _query_github(repo: str, pinned: str) -> tuple[str, str]:
     return "unknown", ""
 
 
+def _ls_remote_tags(repo: str, tags: list[str]) -> dict[str, str]:
+    """Resolve tags to commits over anonymous git (peeled for annotated tags); absent tags are omitted."""
+    git_bin = shutil.which("git")
+    if not git_bin:
+        raise UpstreamLookupError("git executable not found")
+    patterns = [p for tag in tags for p in (f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}")]
+    try:
+        proc = subprocess.run(
+            [git_bin, "ls-remote", "--tags", f"https://github.com/{repo}.git", *patterns],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise UpstreamLookupError(f"git ls-remote {repo}: {type(exc).__name__}") from exc
+    if proc.returncode != 0:
+        raise UpstreamLookupError(f"git ls-remote {repo}: exit {proc.returncode}")
+    refs = {
+        ref: sha.lower() for sha, _, ref in (ln.partition("\t") for ln in proc.stdout.splitlines()) if ref
+    }
+    resolved: dict[str, str] = {}
+    for tag in tags:
+        commit = refs.get(f"refs/tags/{tag}^{{}}") or refs.get(f"refs/tags/{tag}")
+        if commit:
+            resolved[tag] = commit
+    return resolved
+
+
 def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, str]:
     """Verify canonical, non-archived upstream and that the reviewed tag still resolves to the pin."""
     try:
@@ -466,26 +497,13 @@ def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, s
                 "detail": f"pinned {repo} resolves to {full_name or '?'} (fork={bool(meta.get('fork'))})",
             }
         candidates = [pinned] if pinned.startswith("v") else [pinned, f"v{pinned}"]
-        ref = tag = None
-        for cand in candidates:
-            try:
-                ref = _api_get(f"repos/{repo}/git/ref/tags/{cand}")
-            except UpstreamNotFound:
-                continue
-            if isinstance(ref, dict) and isinstance(ref.get("object"), dict):
-                tag = cand
-                break
-            ref = None
-        if ref is None or tag is None:
+        resolved = _ls_remote_tags(repo, candidates)
+        tag = next((c for c in candidates if c in resolved), None)
+        if tag is None:
             return {"failure": "pin-withdrawn", "detail": f"tag {'/'.join(candidates)} not found upstream"}
-        obj = ref["object"]
-        for _ in range(5):
-            if obj.get("type") != "tag":
-                break
-            obj = _api_get(f"repos/{repo}/git/tags/{obj['sha']}")["object"]
-        commit = str(obj.get("sha", "")).lower()
-        if obj.get("type") != "commit" or not SHA40_RE.fullmatch(commit):
-            return {"failure": "lookup-failed", "detail": f"tag {tag} did not dereference to a commit"}
+        commit = resolved[tag]
+        if not SHA40_RE.fullmatch(commit):
+            return {"failure": "lookup-failed", "detail": f"tag {tag} did not resolve to a 40-char commit"}
         if expected_sha and commit != expected_sha.lower():
             return {
                 "failure": "identity-mismatch",
@@ -501,8 +519,8 @@ def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, s
         }
     except UpstreamNotFound as exc:
         return {"failure": "lookup-failed", "detail": f"not found: {exc}"}
-    except (UpstreamLookupError, KeyError, TypeError) as exc:
-        return {"failure": "lookup-failed", "detail": str(exc) or type(exc).__name__}
+    except UpstreamLookupError as exc:
+        return {"failure": "lookup-failed", "detail": str(exc)}
 
 
 def _query_pypi(pkg: str) -> str:

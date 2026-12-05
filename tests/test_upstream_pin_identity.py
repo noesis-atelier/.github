@@ -9,6 +9,7 @@ import pathlib
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -31,30 +32,25 @@ class FakeUpstream:
 
     def __init__(self, targets: dict[str, dict[str, Any]]) -> None:
         self.meta: dict[str, dict[str, Any]] = {}
-        self.refs: dict[tuple[str, str], dict[str, str]] = {}
-        self.tag_objects: dict[tuple[str, str], dict[str, Any]] = {}
+        self.refs: dict[tuple[str, str], str] = {}
         self.latest: dict[str, str] = {}
         self.unreachable: set[str] = set()
         for idx, entry in enumerate(sorted(targets.values(), key=lambda e: (e["repo"], e["pinned"]))):
             repo = entry["repo"]
             self.meta[repo] = {"full_name": repo, "archived": False, "disabled": False, "fork": False}
             self.latest.setdefault(repo, entry["pinned"])
-            commit = entry.get("expected_sha") or f"{idx:040x}"
-            if idx % 2:
-                # Annotated tag: exercises tag-object dereferencing to the pinned commit.
-                tag_obj = f"{idx + 4096:040x}"
-                self.refs[(repo, entry["pinned"])] = {"type": "tag", "sha": tag_obj}
-                self.tag_objects[(repo, tag_obj)] = {"object": {"type": "commit", "sha": commit}}
-            else:
-                self.refs[(repo, entry["pinned"])] = {"type": "commit", "sha": commit}
+            self.refs[(repo, entry["pinned"])] = entry.get("expected_sha") or f"{idx:040x}"
+
+    def ls_remote(self, repo: str, tags: list[str]) -> dict[str, str]:
+        if f"git:{repo}" in self.unreachable:
+            raise drift.UpstreamLookupError(f"simulated git transport failure: {repo}")
+        return {tag: self.refs[(repo, tag)] for tag in tags if (repo, tag) in self.refs}
 
     def __call__(self, path: str) -> Any:
         if path in self.unreachable:
             raise drift.UpstreamLookupError(f"simulated transport failure: {path}")
         routes = (
             (rf"repos/{_REPO}", lambda m: self.meta.get(m.group(1))),
-            (rf"repos/{_REPO}/git/ref/tags/(.+)", self._ref),
-            (rf"repos/{_REPO}/git/tags/([0-9a-f]{{40}})", lambda m: self.tag_objects.get(m.groups())),
             (rf"repos/{_REPO}/releases/latest", self._latest),
             (rf"repos/{_REPO}/releases\?per_page=1", lambda m: [x] if (x := self._latest(m)) else None),
         )
@@ -62,10 +58,6 @@ class FakeUpstream:
             if (m := re.fullmatch(pattern, path)) and (found := handler(m)) is not None:
                 return found
         raise drift.UpstreamNotFound(path)
-
-    def _ref(self, m: re.Match[str]) -> dict[str, Any] | None:
-        obj = self.refs.get(m.groups())
-        return {"ref": f"refs/tags/{m.group(2)}", "object": obj} if obj else None
 
     def _latest(self, m: re.Match[str]) -> dict[str, str] | None:
         tag = self.latest.get(m.group(1))
@@ -87,6 +79,7 @@ def _run_online(fake: FakeUpstream, repo_root: pathlib.Path = ROOT, parity: bool
         out, err = io.StringIO(), io.StringIO()
         with (
             mock.patch.object(drift, "_api_get", fake),
+            mock.patch.object(drift, "_ls_remote_tags", fake.ls_remote),
             mock.patch.object(drift, "_query_pypi", return_value=""),
             redirect_stdout(out),
             redirect_stderr(err),
@@ -153,6 +146,30 @@ class TestOnlinePinIdentityReceipt(unittest.TestCase):
         self.assertEqual(calls.count("repos/a/gone"), 1)
         self.assertEqual(calls.count("repos/a/down"), 2)
 
+    def test_git_identity_transport_failure_is_lookup_failed(self) -> None:
+        # Hosted run 47454512580: the job token got HTTP 403 on aquasecurity git-database endpoints.
+        fake = FakeUpstream(_targets())
+        fake.unreachable.add("git:aquasecurity/trivy-action")
+        rc, report, err = _run_online(fake)
+        self.assertEqual(rc, 3)
+        self.assertEqual(_item(report, "aquasecurity/trivy-action")["status"], "lookup-failed")
+        self.assertIn("[FAIL] aquasecurity/trivy-action: lookup-failed", err)
+
+    def test_ls_remote_prefers_peeled_commit_and_omits_absent_tags(self) -> None:
+        stdout = (
+            "a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8\trefs/tags/v0.36.0\n"
+            "ed142fd0673e97e23eac54620cfb913e5ce36c25\trefs/tags/v0.36.0^{}\n"
+        )
+        done = subprocess.CompletedProcess(args=[], returncode=0, stdout=stdout, stderr="")
+        with mock.patch.object(drift.subprocess, "run", return_value=done) as run:
+            resolved = drift._ls_remote_tags("aquasecurity/trivy-action", ["v0.36.0", "v9.9.9"])
+        self.assertEqual(resolved, {"v0.36.0": "ed142fd0673e97e23eac54620cfb913e5ce36c25"})
+        argv = run.call_args.args[0]
+        self.assertEqual(
+            argv[1:4], ["ls-remote", "--tags", "https://github.com/aquasecurity/trivy-action.git"]
+        )
+        self.assertEqual(run.call_args.kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+
     def test_archived_upstream_rejected(self) -> None:
         fake = FakeUpstream(_targets())
         fake.meta["jdx/mise-action"]["archived"] = True
@@ -183,11 +200,8 @@ class TestOnlinePinIdentityReceipt(unittest.TestCase):
         targets = _targets()
         fake = FakeUpstream(targets)
         for repo, tag in (("actions/checkout", "v7.0.1"), ("astral-sh/ruff-pre-commit", "v0.17.6")):
-            ref = fake.refs[(repo, tag)]
-            if ref["type"] == "tag":
-                fake.tag_objects[(repo, ref["sha"])]["object"]["sha"] = "f" * 40
-            else:
-                ref["sha"] = "f" * 40
+            self.assertIn((repo, tag), fake.refs)
+            fake.refs[(repo, tag)] = "f" * 40
         rc, report, err = _run_online(fake)
         self.assertEqual(rc, 3)
         self.assertEqual(_item(report, "actions/checkout")["status"], "identity-mismatch")

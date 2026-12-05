@@ -37,7 +37,7 @@ How should the control plane prove that every reviewed pin is immutable, canonic
 
 Chosen option: "Fail-closed online identity receipt plus exact `mise.toml` pins", because it is the only option that closes both observed gaps using entry points that already exist and the stdlib only.
 
-* `--online` verifies every target (UPSTREAM.md actions, `upstream-map.toml` toolchain, every pre-commit hook repo). The upstream must be canonical (`full_name` matches, not a fork) and neither archived nor disabled. The reviewed tag must exist, and annotated tags are dereferenced; for SHA pins the tag must resolve to the pinned commit.
+* `--online` verifies every target (UPSTREAM.md actions, `upstream-map.toml` toolchain, every pre-commit hook repo). Through REST metadata, the upstream must be canonical (`full_name` matches, not a fork) and neither archived nor disabled. Through anonymous `git ls-remote` (peeled `^{}` for annotated tags), the reviewed tag must exist and, for SHA pins, resolve to the pinned commit. Using git for identity matches what Actions and pre-commit actually fetch, and it avoids per-org token policies. On hosted runs `47454289968`/`47454512580`, the job `GITHUB_TOKEN` received `HTTP 403` from the aquasecurity org's git-database REST endpoints. That is the root cause of the hidden `lookup-failed` in run `46577797449`.
 * Statuses `lookup-failed`, `archived`, `non-canonical`, `pin-withdrawn` and `identity-mismatch` exit `3` after the receipt is written. An empty receipt also exits `3`. `drift-available` stays advisory (`--fail-on-drift` → `2`). Transport errors retry once; HTTP 404 is definitive.
 * `--online` never publishes over offline parity errors (exit `1`), including when `--check-parity` is omitted.
 * The receipt schema becomes `studio.upstream-drift.v2`, bound to `source_commit` and `generated_at_utc`, with `verified_count`/`integrity_failed_count`.
@@ -64,7 +64,7 @@ Chosen option: "Fail-closed online identity receipt plus exact `mise.toml` pins"
 
 * Good, because it extends the existing gate and workflow; zero new dependencies.
 * Good, because it closes the observed hosted false-green and the floating local refs.
-* Bad, because it makes more GitHub API calls per weekly run (one metadata call and one or two ref calls per target).
+* Bad, because it makes more upstream calls per weekly run (one REST metadata call and one `git ls-remote` per target).
 
 ### Keep advisory-only drift reporting and `major.minor` prefixes
 
