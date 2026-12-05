@@ -1,8 +1,9 @@
 # Scheduled Weekly Upstream Release Drift Audit for noesis-atelier/.github.
 # Strictly read-only; uploads structured JSON drift report artifact and step summary.
 # Fails closed (exit 3) on unverified pin identity or lookup failure; drift stays advisory (ADR-0003).
-# The report path is unique per run attempt and appears only after the checker binds the report to this
-# checkout, run and attempt, validates it and atomically promotes it; otherwise nothing is uploaded (exit 4).
+# The checker writes into a directory freshly created by this step and hands the report path to the upload
+# step only after it bound the report to this checkout, run and attempt, validated it and promoted it
+# atomically. Without that handoff nothing is uploaded (exit 4); failure diagnostics keep their nonzero exit.
 
 name: Studio Org — Weekly Upstream Drift
 
@@ -39,25 +40,25 @@ jobs:
           persist-credentials: false
 
       - name: Check upstream parity and query GitHub & PyPI drift against UPSTREAM.md pins
+        id: drift
         env:
           GH_TOKEN: ${{ github.token }}
-          REPORT_DIR: ${{ runner.temp }}/upstream-drift-${{ github.run_id }}-${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -- "${REPORT_DIR}"
-          REPORT_PATH="${REPORT_DIR}/upstream-drift-report.json"
+          REPORT_DIR="$(mktemp -d "${RUNNER_TEMP}/upstream-drift-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-XXXXXXXX")"
           python3 scripts/check_upstream_drift.py \
             --check-parity \
             --online \
-            --json-out "${REPORT_PATH}" \
+            --json-out "${REPORT_DIR}/upstream-drift-report.json" \
+            --publish-output "${GITHUB_OUTPUT}" \
             --markdown-out "${GITHUB_STEP_SUMMARY}"
 
       - name: Upload structured drift report artifact
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.drift.outputs.report-path != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: weekly-upstream-drift-report-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/upstream-drift-${{ github.run_id }}-${{ github.run_attempt }}/upstream-drift-report.json
+          path: ${{ steps.drift.outputs.report-path }}
           retention-days: 30
           if-no-files-found: error

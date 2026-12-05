@@ -141,6 +141,21 @@ class UnpublishableReport(RuntimeError):
     """The report cannot be attributed to this invocation or failed validation; nothing is published."""
 
 
+# Reviewed publisher/repository of every consumed external pre-commit hook id. Each hook stanza in the control
+# plane, scaffold template and scaffold generator must name exactly this repository for every hook id it runs;
+# agreement between those sources alone does not establish who publishes the hook.
+REVIEWED_HOOK_SOURCES: dict[str, str] = {
+    "check-merge-conflict": "pre-commit/pre-commit-hooks",
+    "check-toml": "pre-commit/pre-commit-hooks",
+    "check-json": "pre-commit/pre-commit-hooks",
+    "ruff-check": "astral-sh/ruff-pre-commit",
+    "ruff-format": "astral-sh/ruff-pre-commit",
+    "gitleaks": "gitleaks/gitleaks",
+    "zizmor": "zizmorcore/zizmor-pre-commit",
+}
+HOOK_REPO_LINE_RE = re.compile(r"^(\s*)-\s*repo:\s*(\S+)\s*$")
+HOOK_ID_LINE_RE = re.compile(r"^\s*-\s*id:\s*(\S+)\s*$")
+
 # Tool -> (PyPI package, provenance claimed). Package evidence always means the exact pinned release has
 # usable (non-yanked) files with sha256 digests. Provenance is claimed only where PyPI serves publisher
 # attestations for the pinned release (prek: GitHub j178/prek release.yml); every usable file must then be
@@ -186,6 +201,41 @@ def _https_get_json(url: str, headers: dict[str, str] | None = None, timeout: fl
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
         raw = resp.read().decode("utf-8")
     return json.loads(raw)
+
+
+def _hook_stanza_errors(rel: str, text: str) -> list[str]:
+    """Bind every external hook stanza's repository to the reviewed publisher of each hook id it runs."""
+    reviewed_repos = {r.casefold(): r for r in REVIEWED_HOOK_SOURCES.values()}
+    stanzas: list[tuple[int, str, list[str]]] = []
+    current: tuple[int, str, list[str]] | None = None
+    indent = -1
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        if m := HOOK_REPO_LINE_RE.match(line):
+            current = (lineno, m.group(2), [])
+            indent = len(m.group(1))
+            stanzas.append(current)
+        elif current is not None and line.strip() and len(line) - len(line.lstrip()) <= indent:
+            current = None
+        elif current is not None and (m := HOOK_ID_LINE_RE.match(line)):
+            current[2].append(m.group(1))
+    errors: list[str] = []
+    for lineno, url, hook_ids in stanzas:
+        if url == "local":
+            continue
+        slug = url.removeprefix("https://github.com/").rstrip("/")
+        where = f"{rel}:{lineno}"
+        if not url.startswith("https://github.com/") or slug.casefold() not in reviewed_repos:
+            errors.append(f"{where}: hook repository {url!r} is not a reviewed pre-commit publisher")
+            continue
+        if not hook_ids:
+            errors.append(f"{where}: hook repository {slug} declares no hook ids to bind")
+        for hook_id in hook_ids:
+            expected = REVIEWED_HOOK_SOURCES.get(hook_id)
+            if expected is None:
+                errors.append(f"{where}: hook id {hook_id!r} has no reviewed publisher")
+            elif expected.casefold() != slug.casefold():
+                errors.append(f"{where}: hook id {hook_id!r} is reviewed for {expected}, not {slug}")
+    return errors
 
 
 def _parse_upstream_md(upstream_md_path: Path, errors: list[str]) -> dict[str, dict[str, str]]:
@@ -356,7 +406,9 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
         if not src.is_file():
             errors.append(f"Missing pre-commit pin source: {rel}")
             continue
-        for slug, rev, frozen in PRECOMMIT_PIN_RE.findall(src.read_text(encoding="utf-8")):
+        src_text = src.read_text(encoding="utf-8")
+        errors.extend(_hook_stanza_errors(rel, src_text))
+        for slug, rev, frozen in PRECOMMIT_PIN_RE.findall(src_text):
             if not SHA40_RE.fullmatch(rev) or not frozen:
                 errors.append(
                     f"{rel}: floating pre-commit rev {rev!r} for {slug} (need 40-char SHA + frozen tag)"
@@ -368,10 +420,13 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
                     f"{rel}: {slug} pin {rev[:12]} ({frozen}) diverges from "
                     f"{seen[2]} {seen[0][:12]} ({seen[1]})"
                 )
+    reviewed_hook_repos = {r.casefold(): r for r in REVIEWED_HOOK_SOURCES.values()}
     for slug, (sha, frozen, _rel) in sorted(precommit_pins.items()):
+        if slug.casefold() not in reviewed_hook_repos:
+            continue  # already reported by _hook_stanza_errors; never becomes a target
         targets[f"pre-commit:{slug}"] = {
             "category": "pre-commit-hook",
-            "repo": slug,
+            "repo": reviewed_hook_repos[slug.casefold()],
             "pinned": frozen,
             "expected_sha": sha,
             "pypi_package": "",
@@ -696,6 +751,25 @@ def _provenance_problem(prov: Any, filename: str, digest: str, repo: str) -> tup
     return None
 
 
+def _norm_project(name: str) -> str:
+    """PEP 503 normalized project name."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _distribution_identity(filename: Any) -> tuple[str, str] | None:
+    """(project, version) parsed from a wheel or sdist filename; None for anything else."""
+    if not isinstance(filename, str) or not filename or any(c.isspace() or c in "/\\" for c in filename):
+        return None
+    if filename.endswith(".whl"):
+        parts = filename[: -len(".whl")].split("-")
+        return (parts[0], parts[1]) if len(parts) in (5, 6) and all(parts) else None
+    for ext in (".tar.gz", ".zip"):
+        if filename.endswith(ext):
+            name, sep, version = filename[: -len(ext)].rpartition("-")
+            return (name, version) if sep and name and version else None
+    return None
+
+
 def _verify_package(pkg: str, version: str, repo: str, provenance_claimed: bool) -> dict[str, Any]:
     """Verify the exact pinned PyPI release is usable; where provenance is claimed, that it is attested."""
     ver = version.lstrip("v")
@@ -713,6 +787,10 @@ def _verify_package(pkg: str, version: str, repo: str, provenance_claimed: bool)
     files = data.get("urls") if isinstance(data, dict) else None
     if not isinstance(info, dict) or not isinstance(files, list) or not isinstance(info.get("version"), str):
         return result("unresolved", "unresolved", f"{pkg}=={ver}: incomplete PyPI release metadata")
+    if not isinstance(info.get("name"), str) or not info["name"].strip():
+        return result("unresolved", "unresolved", f"{pkg}=={ver}: PyPI release metadata names no project")
+    if _norm_project(info["name"]) != _norm_project(pkg):
+        return result("identity-mismatch", "mismatched", f"PyPI answered project {info['name']!r} for {pkg}")
     if info["version"] != ver:
         return result(
             "identity-mismatch", "mismatched", f"PyPI answered {info['version']!r} for {pkg}=={ver}"
@@ -723,6 +801,15 @@ def _verify_package(pkg: str, version: str, repo: str, provenance_claimed: bool)
     for entry in files:
         if not isinstance(entry, dict) or not isinstance(entry.get("filename"), str):
             return result("unresolved", "unresolved", f"{pkg}=={ver}: incomplete file metadata")
+        dist = _distribution_identity(entry["filename"])
+        if dist is None:
+            return result(
+                "unresolved", "unresolved", f"{pkg}=={ver}: {entry['filename']!r} is not a distribution"
+            )
+        if _norm_project(dist[0]) != _norm_project(pkg) or dist[1].lower() != ver.lower():
+            return result(
+                "identity-mismatch", "mismatched", f"{entry['filename']} is not a {pkg}=={ver} distribution"
+            )
         if not isinstance(entry.get("yanked"), bool):
             return result("unresolved", "unresolved", f"{entry['filename']}: yanked state missing")
         if entry["yanked"]:
@@ -875,15 +962,24 @@ def _sha256_file(path: Path) -> str:
 
 
 def _input_paths(repo_root: Path) -> list[str]:
-    """Every repository file the parity check and the receipt depend on (existing files only)."""
+    """Every repository file the parity check and the receipt depend on, whether or not it exists."""
     rels = set(REQUIRED_PARITY_FILES) | set(PRECOMMIT_PIN_SOURCES) | {CHECKER_REL}
     wf_dir = repo_root / ".github" / "workflows"
     rels |= {str(p.relative_to(repo_root)) for p in wf_dir.glob("*.yml")} if wf_dir.is_dir() else set()
-    return sorted(rel for rel in rels if (repo_root / rel).is_file())
+    return sorted(rels)
 
 
-def _input_inventory(repo_root: Path) -> list[dict[str, str]]:
-    return [{"path": rel, "sha256": _sha256_file(repo_root / rel)} for rel in _input_paths(repo_root)]
+def _input_inventory(repo_root: Path) -> list[dict[str, str | None]]:
+    """sha256 of every input; `None` records an input that is absent from the checkout."""
+    return [
+        {"path": rel, "sha256": _sha256_file(repo_root / rel) if (repo_root / rel).is_file() else None}
+        for rel in _input_paths(repo_root)
+    ]
+
+
+def _git_blob_id(data: bytes, oid_len: int) -> str:
+    algo = hashlib.sha1 if oid_len == 40 else hashlib.sha256
+    return algo(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def _git(repo_root: Path, *args: str) -> str:
@@ -907,7 +1003,7 @@ def _git(repo_root: Path, *args: str) -> str:
 
 
 def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
-    """Bind to the checked-out commit: inputs tracked and unmodified, and GITHUB_SHA (if set) agrees."""
+    """Bind to the checked-out commit: input bytes equal HEAD's blobs, and GITHUB_SHA (if set) agrees."""
     repo_root = repo_root.resolve()
     lines = _git(repo_root, "rev-parse", "--show-toplevel", "--verify", "HEAD^{commit}").splitlines()
     if len(lines) != 2 or Path(lines[0]).resolve() != repo_root:
@@ -915,20 +1011,36 @@ def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
     commit = lines[1].strip().lower()
     if not SHA40_RE.fullmatch(commit):
         raise UnpublishableReport("checked-out commit is not a 40-char SHA")
-    # Untracked (`??`), ignored (`!!`), modified or deleted inputs all mean the commit does not describe them.
-    dirty = _git(
-        repo_root,
-        "status",
-        "--porcelain=v1",
-        "--untracked-files=all",
-        "--ignored=matching",
-        "--",
-        ".github/workflows",
-        *inputs,
+    # Compare every input with the committed tree byte for byte (git blob ids): a tracked input missing
+    # from the checkout, an input HEAD lacks, or a changed byte all mean HEAD does not describe the inputs.
+    committed: dict[str, tuple[str, str]] = {}
+    listing = _git(
+        repo_root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", ".github/workflows", *inputs
     )
-    if dirty.strip():
+    for record in filter(None, listing.split("\0")):
+        meta, _, path = record.partition("\t")
+        mode, _kind, oid = meta.split(" ")
+        committed[path] = (mode, oid.lower())
+    wf_committed = {p for p in committed if re.fullmatch(r"\.github/workflows/[^/]+\.yml", p)}
+    wf_inputs = {p for p in inputs if re.fullmatch(r"\.github/workflows/[^/]+\.yml", p)}
+    mismatched = sorted(wf_committed ^ wf_inputs)
+    for rel in inputs:
+        path = repo_root / rel
+        present = path.is_file() and not path.is_symlink()
+        if rel not in committed:
+            if present or path.is_symlink():
+                mismatched.append(rel)
+            continue
+        mode, oid = committed[rel]
+        if (
+            not present
+            or mode not in ("100644", "100755")
+            or _git_blob_id(path.read_bytes(), len(oid)) != oid
+        ):
+            mismatched.append(rel)
+    if mismatched:
         raise UnpublishableReport(
-            f"{len(dirty.splitlines())} input path(s) differ from checked-out commit {commit}"
+            f"inputs differ from checked-out commit {commit[:12]}: {', '.join(sorted(set(mismatched))[:5])}"
         )
     github_sha = os.environ.get("GITHUB_SHA", "").strip().lower()
     if github_sha and github_sha != commit:
@@ -1024,6 +1136,13 @@ def _check_item(item: dict[str, Any], expected: dict[str, Any]) -> str | None:
         return "package claim does not match the reviewed package"
     if pkg == "provenance-verified" and not expected["provenance_claimed"]:
         return "provenance verified without a claim"
+    files, digest = item.get("package_files"), item.get("package_digest")
+    if pkg in PACKAGE_VERIFIED and not (
+        type(files) is int and files > 0 and isinstance(digest, str) and SHA256_RE.fullmatch(digest)
+    ):
+        return "verified package lacks a positive usable-file count and a valid file-set digest"
+    if pkg == "not-claimed" and (files is not None or digest is not None):
+        return "package measurements on a row without a package claim"
     if git_obj == "matched" and item.get("resolved_commit") != expected["expected_sha"]:
         return "matched git object differs from the reviewed SHA"
     if tag == "observed" and not SHA40_RE.fullmatch(str(item.get("resolved_commit") or "")):
@@ -1157,7 +1276,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json-out", type=Path, default=None)
     parser.add_argument("--markdown-out", type=Path, default=None)
     parser.add_argument("--fail-on-drift", action="store_true")
+    parser.add_argument(
+        "--publish-output",
+        type=Path,
+        default=None,
+        help="Append report-path/report-sha256 here (e.g. $GITHUB_OUTPUT) only after the report is promoted",
+    )
     args = parser.parse_args(argv)
+    if args.publish_output is not None and args.json_out is None:
+        print("[FAIL] --publish-output requires --json-out", file=sys.stderr)
+        return EXIT_UNPUBLISHABLE
 
     if not args.check_parity and not args.online:
         args.check_parity = True
@@ -1193,6 +1321,11 @@ def main(argv: list[str] | None = None) -> int:
         validate_report(json.loads(text), repo_root, invocation, targets, source)
         if args.json_out is not None:
             _publish(args.json_out, text, invocation["id"])
+            if args.publish_output is not None:
+                # The upload handoff names this invocation's promoted report and nothing else.
+                with args.publish_output.open("a", encoding="utf-8") as fh:
+                    fh.write(f"report-path={args.json_out.resolve()}\n")
+                    fh.write(f"report-sha256={hashlib.sha256(text.encode('utf-8')).hexdigest()}\n")
     except (UnpublishableReport, OSError) as exc:
         print(f"[FAIL] report not published: {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_UNPUBLISHABLE

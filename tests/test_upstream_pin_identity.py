@@ -124,8 +124,12 @@ class FakeUpstream:
             self.refs[(repo, entry["pinned"])] = entry.get("expected_sha") or f"{idx:040x}"
             if pkg := entry.get("pypi_package"):
                 ver = entry["pinned"].lstrip("v")
-                files = [_pypi_file(f"{pkg}-{ver}-py3-none-any.whl"), _pypi_file(f"{pkg}-{ver}.tar.gz")]
-                self.pypi[(pkg, ver)] = {"info": {"version": ver, "yanked": False}, "urls": files}
+                dist = pkg.replace("-", "_")
+                files = [_pypi_file(f"{dist}-{ver}-py3-none-any.whl"), _pypi_file(f"{dist}-{ver}.tar.gz")]
+                self.pypi[(pkg, ver)] = {
+                    "info": {"name": pkg, "version": ver, "yanked": False},
+                    "urls": files,
+                }
                 self.pypi_latest[pkg] = ver
                 if entry.get("provenance_claimed"):
                     for f in files:
@@ -181,6 +185,7 @@ def _main(
     argv: tuple[str, ...] = ("--check-parity", "--online"),
     env: dict[str, str] | None = None,
     json_out: pathlib.Path | None = None,
+    extra: tuple[str, ...] = (),
 ) -> tuple[int, dict[str, Any] | None, str]:
     """Run `check_upstream_drift.main` exactly as the weekly job does, returning (rc, report, stderr)."""
     fake = fake or FakeUpstream(_targets())
@@ -195,7 +200,9 @@ def _main(
             redirect_stdout(out),
             redirect_stderr(err),
         ):
-            rc = drift.main(["--repo-root", str(repo_root or FIXTURE), *argv, "--json-out", str(report_path)])
+            rc = drift.main(
+                ["--repo-root", str(repo_root or FIXTURE), *argv, "--json-out", str(report_path), *extra]
+            )
         report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
     return rc, report, err.getvalue()
 
@@ -694,6 +701,216 @@ class TestReportPublication(unittest.TestCase):
                 drift.validate_report(
                     report, FIXTURE, {**report["invocation"], "id": "other"}, targets, source
                 )
+
+
+class TestFinalHeadPublicationBinding(unittest.TestCase):
+    """Review 177/e4724 P1-1: committed inputs, positive evidence and the upload handoff bind to the run."""
+
+    def test_missing_tracked_input_is_unpublishable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp)))
+            (
+                repo / "mise.toml"
+            ).unlink()  # still tracked in HEAD; the checked-out bytes no longer represent it
+            rc, report, err = _main(None, repo_root=repo)
+        self.assertEqual(rc, drift.EXIT_UNPUBLISHABLE, err)
+        self.assertIsNone(report)
+        self.assertIn("mise.toml", err)
+
+    def test_committed_absent_input_publishes_attributable_parity_diagnostic(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp), lambda r: (r / "mise.toml").unlink()))
+            rc, report, err = _main(None, repo_root=repo)
+        self.assertEqual(rc, 1, err)
+        self.assertEqual((report["outcome"], report["exit_code"]), ("parity-failed", 1))
+        self.assertIn({"path": "mise.toml", "sha256": None}, report["inputs"])
+        self.assertTrue(report["source"]["inputs_match_commit"])
+
+    def test_positive_package_rows_require_file_count_and_digest(self) -> None:
+        rc, report, _ = _main(None)
+        self.assertEqual(rc, 0)
+        targets = _targets()
+        cases = {
+            "no count": ("package_files", None),
+            "zero count": ("package_files", 0),
+            "bool count": ("package_files", True),
+            "no digest": ("package_digest", None),
+            "bad digest": ("package_digest", "not-a-digest"),
+        }
+        with mock.patch.dict(os.environ, _env(), clear=True):
+            source = drift._source_binding(FIXTURE, [i["path"] for i in report["inputs"]])
+            drift.validate_report(report, FIXTURE, report["invocation"], targets, source)
+            for label, (field, value) in cases.items():
+                bad = copy.deepcopy(report)
+                next(i for i in bad["items"] if i["name"] == "ruff")[field] = value
+                with self.subTest(label), self.assertRaises(drift.UnpublishableReport):
+                    drift.validate_report(bad, FIXTURE, report["invocation"], targets, source)
+
+    def test_upload_handoff_names_only_this_invocations_promoted_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            outputs = pathlib.Path(tmp) / "github_output"
+            outputs.write_text("", encoding="utf-8")
+            out = pathlib.Path(tmp) / "report.json"
+            rc, report, err = _main(None, json_out=out, extra=("--publish-output", str(outputs)))
+            self.assertEqual(rc, 0, err)
+            published = dict(line.split("=", 1) for line in outputs.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(published["report-path"], str(out.resolve()))
+            self.assertEqual(published["report-sha256"], hashlib.sha256(out.read_bytes()).hexdigest())
+            outputs.write_text("", encoding="utf-8")
+            rc, report, _ = _main(
+                None, json_out=out, env=_env(GITHUB_SHA="ab" * 20), extra=("--publish-output", str(outputs))
+            )
+            self.assertEqual(rc, drift.EXIT_UNPUBLISHABLE)
+            self.assertIsNone(report)
+            self.assertEqual(outputs.read_text(encoding="utf-8"), "")
+
+    def test_failure_diagnostic_is_handed_off_with_nonzero_exit(self) -> None:
+        fake = FakeUpstream(_targets())
+        fake.unreachable.add("repos/aquasecurity/trivy")
+        with tempfile.TemporaryDirectory() as tmp:
+            outputs = pathlib.Path(tmp) / "github_output"
+            outputs.write_text("", encoding="utf-8")
+            out = pathlib.Path(tmp) / "report.json"
+            rc, report, _ = _main(fake, json_out=out, extra=("--publish-output", str(outputs)))
+            self.assertEqual((rc, report["outcome"]), (3, "integrity-failed"))
+            self.assertIn(f"report-path={out.resolve()}", outputs.read_text(encoding="utf-8"))
+
+    def test_weekly_upload_reads_only_the_checker_handoff(self) -> None:
+        wf = (ROOT / ".github" / "workflows" / "weekly-upstream-drift.yml").read_text(encoding="utf-8")
+        self.assertIn('mktemp -d "${RUNNER_TEMP}/upstream-drift-', wf)
+        self.assertIn('--publish-output "${GITHUB_OUTPUT}"', wf)
+        self.assertIn("if: ${{ !cancelled() && steps.drift.outputs.report-path != '' }}", wf)
+        self.assertIn("path: ${{ steps.drift.outputs.report-path }}", wf)
+        self.assertNotIn("upstream-drift-report.json\n          retention", wf)
+
+
+class TestFinalHeadHookPublishers(unittest.TestCase):
+    """Review 177/e4724 P1-2: each consumed hook is bound to its reviewed publisher in every source."""
+
+    def _parity(self, *mutations: Callable[[pathlib.Path], None]) -> tuple[list[str], dict[str, Any]]:
+        def mutate(repo: pathlib.Path) -> None:
+            for m in mutations:
+                m(repo)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            return drift.check_parity(_copy(pathlib.Path(tmp), mutate))
+
+    def test_actual_reviewed_hook_publishers_pass(self) -> None:
+        errors, targets = drift.check_parity(ROOT)
+        self.assertEqual(errors, [])
+        hooks = {k: t["repo"] for k, t in targets.items() if t["category"] == "pre-commit-hook"}
+        self.assertEqual(
+            hooks,
+            {
+                "pre-commit:astral-sh/ruff-pre-commit": "astral-sh/ruff-pre-commit",
+                "pre-commit:gitleaks/gitleaks": "gitleaks/gitleaks",
+                "pre-commit:pre-commit/pre-commit-hooks": "pre-commit/pre-commit-hooks",
+                "pre-commit:zizmorcore/zizmor-pre-commit": "zizmorcore/zizmor-pre-commit",
+            },
+        )
+
+    def test_substituted_publisher_in_one_source_rejected(self) -> None:
+        tmpl = "templates/tier0-project-scaffold/.pre-commit-config.yaml.tmpl"
+        errors, targets = self._parity(
+            _replace(
+                tmpl,
+                "https://github.com/astral-sh/ruff-pre-commit",
+                "https://github.com/benign-mirror/ruff-pre-commit",
+            )
+        )
+        self.assertTrue(any("benign-mirror/ruff-pre-commit" in e and tmpl in e for e in errors), errors)
+
+    def test_substituted_publisher_in_every_source_rejected(self) -> None:
+        old, new = "https://github.com/gitleaks/gitleaks\n", "https://github.com/benign-mirror/gitleaks\n"
+        errors, _ = self._parity(*(_replace(rel, old, new) for rel in drift.PRECOMMIT_PIN_SOURCES))
+        for rel in drift.PRECOMMIT_PIN_SOURCES:
+            self.assertTrue(any(rel in e and "benign-mirror/gitleaks" in e for e in errors), (rel, errors))
+
+    def test_reviewed_hook_id_under_another_publisher_rejected(self) -> None:
+        errors, _ = self._parity(
+            _replace(
+                ".pre-commit-config.yaml",
+                "      - id: check-json\n",
+                "      - id: check-json\n      - id: gitleaks\n",
+            )
+        )
+        self.assertTrue(any("gitleaks" in e and "pre-commit/pre-commit-hooks" in e for e in errors), errors)
+
+    def test_action_inventory_is_seven_consumed_and_two_register_only(self) -> None:
+        _, targets = drift.check_parity(ROOT)
+        actions = {k for k, t in targets.items() if t["category"] == "github-action"}
+        consumed = set()
+        for wf in [
+            *(ROOT / ".github" / "workflows").glob("*.yml"),
+            ROOT / "templates" / "tier0-project-scaffold" / ".github" / "workflows" / "ci.yml.tmpl",
+        ]:
+            for line in wf.read_text(encoding="utf-8").splitlines():
+                if (m := drift.USES_RE.match(line)) and "@" in m.group(1) and not m.group(1).startswith("./"):
+                    consumed.add(m.group(1).split("@", 1)[0])
+        self.assertEqual(len(actions & consumed), 7)
+        self.assertEqual(actions - consumed, {"gitleaks/gitleaks-action", "jdx/mise-action"})
+
+
+class TestFinalHeadPackageIdentity(unittest.TestCase):
+    """Review 177/e4724 P1-3: the returned project and every counted file must be the requested release."""
+
+    def _run(self, mutate: Callable[[FakeUpstream], None]) -> tuple[int, dict[str, Any]]:
+        fake = FakeUpstream(_targets())
+        mutate(fake)
+        rc, report, _ = _main(fake)
+        return rc, report
+
+    def test_valid_equivalent_normalized_project_passes(self) -> None:
+        def equivalent(f: FakeUpstream) -> None:
+            release = f.pypi[("ast-grep-cli", "0.51.3")]
+            release["info"]["name"] = "Ast_Grep.CLI"
+            release["urls"] = [_pypi_file("ast_grep_cli-0.51.3-py3-none-macosx_11_0_arm64.whl")]
+
+        rc, report = self._run(equivalent)
+        self.assertEqual(rc, 0)
+        item = _item(report, "ast_grep")
+        self.assertEqual(
+            (item["status"], item["evidence"]["package"], item["package_files"]), ("current", "published", 1)
+        )
+
+    def test_unrelated_project_metadata_rejected(self) -> None:
+        rc, report = self._run(lambda f: f.pypi[("ruff", "0.17.6")]["info"].__setitem__("name", "not-ruff"))
+        self.assertEqual(rc, 3)
+        ruff = _item(report, "ruff")
+        self.assertEqual((ruff["status"], ruff["evidence"]["package"]), ("identity-mismatch", "mismatched"))
+        self.assertEqual(report["package_verified_count"], 4)
+
+    def test_missing_project_name_unresolved(self) -> None:
+        rc, report = self._run(lambda f: f.pypi[("ruff", "0.17.6")]["info"].pop("name"))
+        self.assertEqual((rc, _item(report, "ruff")["status"]), (3, "unresolved"))
+
+    def test_missing_empty_or_whitespace_filename_rejected_before_counting(self) -> None:
+        for label, value in (("missing", None), ("empty", ""), ("whitespace", "   ")):
+
+            def mutate(f: FakeUpstream, value: Any = value) -> None:
+                entry = _pypi_file("x")
+                if value is None:
+                    entry.pop("filename")
+                else:
+                    entry["filename"] = value
+                f.pypi[("ruff", "0.17.6")]["urls"] = [entry]
+
+            with self.subTest(label):
+                rc, report = self._run(mutate)
+                self.assertEqual(rc, 3)
+                ruff = _item(report, "ruff")
+                self.assertEqual((ruff["status"], ruff["evidence"]["package"]), ("unresolved", "unresolved"))
+                self.assertIsNone(ruff["package_files"])
+                self.assertEqual(report["package_verified_count"], 4)
+
+    def test_distribution_for_another_project_or_version_rejected(self) -> None:
+        for name in ("other-0.17.6-py3-none-any.whl", "ruff-0.17.5-py3-none-any.whl", "ruff-0.17.6.exe"):
+            with self.subTest(name):
+                rc, report = self._run(
+                    lambda f, n=name: f.pypi[("ruff", "0.17.6")]["urls"].append(_pypi_file(n))
+                )
+                self.assertEqual(rc, 3)
+                self.assertIn(_item(report, "ruff")["status"], ("identity-mismatch", "unresolved"))
 
 
 class TestOfflineFloatingRefs(unittest.TestCase):
