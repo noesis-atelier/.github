@@ -170,6 +170,19 @@ class TestOnlinePinIdentityReceipt(unittest.TestCase):
         )
         self.assertEqual(run.call_args.kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
 
+    def test_token_rejected_403_reads_public_endpoint_anonymously(self) -> None:
+        denied = subprocess.CompletedProcess(
+            args=[], returncode=1, stdout="", stderr="gh: Forbidden (HTTP 403)"
+        )
+        with (
+            mock.patch.object(drift.shutil, "which", return_value="gh"),
+            mock.patch.object(drift.subprocess, "run", return_value=denied),
+            mock.patch.object(drift, "_https_get_json", return_value={"tag_name": "v0.36.0"}) as https_get,
+            mock.patch.dict(os.environ, {"GH_TOKEN": "job-token-value"}),
+        ):
+            self.assertEqual(drift._api_get_once("repos/a/b/releases/latest"), {"tag_name": "v0.36.0"})
+        https_get.assert_called_once_with("https://api.github.com/repos/a/b/releases/latest", headers={})
+
     def test_archived_upstream_rejected(self) -> None:
         fake = FakeUpstream(_targets())
         fake.meta["jdx/mise-action"]["archived"] = True

@@ -383,28 +383,7 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
     return errors, targets
 
 
-def _api_get_once(path: str) -> Any:
-    gh_bin = shutil.which("gh")
-    if gh_bin:
-        try:
-            proc = subprocess.run(
-                [gh_bin, "api", path], capture_output=True, text=True, timeout=20, check=False
-            )
-        except (subprocess.TimeoutExpired, OSError) as exc:
-            raise UpstreamLookupError(f"gh api {path}: {type(exc).__name__}") from exc
-        if proc.returncode == 0:
-            try:
-                return json.loads(proc.stdout)
-            except json.JSONDecodeError as exc:
-                raise UpstreamLookupError(f"gh api {path}: non-JSON response") from exc
-        if "HTTP 404" in proc.stderr:
-            raise UpstreamNotFound(path)
-        http_status = re.search(r"HTTP \d{3}", proc.stderr)
-        raise UpstreamLookupError(
-            f"gh api {path}: exit {proc.returncode}" + (f" ({http_status.group(0)})" if http_status else "")
-        )
-
-    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+def _https_api_get(path: str, token: str) -> Any:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
         return _https_get_json(f"https://api.github.com/{path}", headers=headers)
@@ -414,6 +393,31 @@ def _api_get_once(path: str) -> Any:
         raise UpstreamLookupError(f"GET {path}: HTTP {exc.code}") from exc
     except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError, ValueError) as exc:
         raise UpstreamLookupError(f"GET {path}: {type(exc).__name__}") from exc
+
+
+def _api_get_once(path: str) -> Any:
+    gh_bin = shutil.which("gh")
+    if not gh_bin:
+        return _https_api_get(path, os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "")
+    try:
+        proc = subprocess.run([gh_bin, "api", path], capture_output=True, text=True, timeout=20, check=False)
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise UpstreamLookupError(f"gh api {path}: {type(exc).__name__}") from exc
+    if proc.returncode == 0:
+        try:
+            return json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise UpstreamLookupError(f"gh api {path}: non-JSON response") from exc
+    if "HTTP 404" in proc.stderr:
+        raise UpstreamNotFound(path)
+    if "HTTP 403" in proc.stderr:
+        # Some orgs reject repo-scoped job tokens (observed: aquasecurity on hosted runs 47454512580 and
+        # 47454947144); the same public endpoint is read anonymously instead of degrading the receipt.
+        return _https_api_get(path, "")
+    http_status = re.search(r"HTTP \d{3}", proc.stderr)
+    raise UpstreamLookupError(
+        f"gh api {path}: exit {proc.returncode}" + (f" ({http_status.group(0)})" if http_status else "")
+    )
 
 
 def _api_get(path: str, attempts: int = 2) -> Any:
