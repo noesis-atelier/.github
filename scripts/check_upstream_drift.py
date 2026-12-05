@@ -398,7 +398,10 @@ def _api_get_once(path: str) -> Any:
                 raise UpstreamLookupError(f"gh api {path}: non-JSON response") from exc
         if "HTTP 404" in proc.stderr:
             raise UpstreamNotFound(path)
-        raise UpstreamLookupError(f"gh api {path}: exit {proc.returncode}")
+        http_status = re.search(r"HTTP \d{3}", proc.stderr)
+        raise UpstreamLookupError(
+            f"gh api {path}: exit {proc.returncode}" + (f" ({http_status.group(0)})" if http_status else "")
+        )
 
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
