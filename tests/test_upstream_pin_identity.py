@@ -913,6 +913,104 @@ class TestFinalHeadPackageIdentity(unittest.TestCase):
                 self.assertIn(_item(report, "ruff")["status"], ("identity-mismatch", "unresolved"))
 
 
+class TestImmutableSourceSnapshot(unittest.TestCase):
+    """Review 177/e4784 P1-1: source.commit and the measured input digests name the same immutable commit."""
+
+    def _weekly(self, repo: pathlib.Path, git_hook: Callable[[tuple[str, ...]], None] | None = None):
+        real_git = drift._git
+
+        def git(root: pathlib.Path, *args: str) -> str:
+            out = real_git(root, *args)
+            if git_hook is not None:
+                git_hook(args)
+            return out
+
+        with tempfile.TemporaryDirectory() as tmp:
+            outputs = pathlib.Path(tmp) / "github_output"
+            outputs.write_text("", encoding="utf-8")
+            out = pathlib.Path(tmp) / "fresh" / "upstream-drift-report.json"
+            with mock.patch.object(drift, "_git", git):
+                rc, report, err = _main(
+                    None, repo_root=repo, json_out=out, extra=("--publish-output", str(outputs))
+                )
+            return rc, report, err, outputs.read_text(encoding="utf-8")
+
+    def test_concurrent_commit_between_revision_and_tree_reads_is_unpublishable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp)))
+            named = _git(repo, "rev-parse", "HEAD").strip()
+            with (repo / "mise.toml").open("a", encoding="utf-8") as fh:
+                fh.write("# formatting-only change committed concurrently\n")
+            moved: list[str] = []
+
+            def commit_after_revision(args: tuple[str, ...]) -> None:
+                if args[:1] == ("rev-parse",) and not moved:
+                    _git(repo, "commit", "-q", "--no-verify", "-am", "concurrent")
+                    moved.append(_git(repo, "rev-parse", "HEAD").strip())
+
+            rc, report, err, handoff = self._weekly(repo, commit_after_revision)
+        self.assertEqual(len(moved), 1)
+        self.assertNotEqual(moved[0], named)
+        self.assertEqual(rc, drift.EXIT_UNPUBLISHABLE, err)
+        self.assertIsNone(report)
+        self.assertEqual(handoff, "")
+        self.assertIn("mise.toml", err)
+
+    def test_stable_checkout_names_the_commit_its_digests_measure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _commit(_copy(pathlib.Path(tmp)))
+            rc, report, err, handoff = self._weekly(repo)
+            head = _git(repo, "rev-parse", "HEAD").strip()
+            committed = {}
+            for entry in report["inputs"]:
+                blob = subprocess.run(
+                    ["git", "show", f"{head}:{entry['path']}"], cwd=repo, capture_output=True
+                )
+                committed[entry["path"]] = (
+                    hashlib.sha256(blob.stdout).hexdigest() if blob.returncode == 0 else None
+                )
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(report["source"]["commit"], head)
+        self.assertEqual({e["path"]: e["sha256"] for e in report["inputs"]}, committed)
+        self.assertIn("report-path=", handoff)
+
+
+class TestWheelBuildTag(unittest.TestCase):
+    """Review 177/e4784 P1-3: a wheel's optional build tag must start with a digit to be credited."""
+
+    def _only_ruff_file(self, filename: str) -> tuple[int, dict[str, Any]]:
+        fake = FakeUpstream(_targets())
+        fake.pypi[("ruff", "0.17.6")]["urls"] = [_pypi_file(filename)]
+        rc, report, _ = _main(fake)
+        return rc, report
+
+    def test_malformed_build_tag_is_not_a_usable_file(self) -> None:
+        for name in ("ruff-0.17.6-preview-py3-none-any.whl", "ruff-0.17.6-_1-py3-none-any.whl"):
+            with self.subTest(name):
+                rc, report = self._only_ruff_file(name)
+                self.assertEqual(rc, 3)
+                ruff = _item(report, "ruff")
+                self.assertEqual((ruff["status"], ruff["evidence"]["package"]), ("unresolved", "unresolved"))
+                self.assertIsNone(ruff["package_files"])
+                self.assertEqual((report["package_verified_count"], report["integrity_failed_count"]), (4, 1))
+
+    def test_valid_numeric_build_tag_and_untagged_wheel_are_credited(self) -> None:
+        for name in (
+            "ruff-0.17.6-1-py3-none-any.whl",
+            "ruff-0.17.6-2preview-py3-none-any.whl",
+            "ruff-0.17.6-py3-none-any.whl",
+        ):
+            with self.subTest(name):
+                rc, report = self._only_ruff_file(name)
+                self.assertEqual(rc, 0)
+                ruff = _item(report, "ruff")
+                self.assertEqual(
+                    (ruff["status"], ruff["evidence"]["package"], ruff["package_files"]),
+                    ("current", "published", 1),
+                )
+                self.assertEqual(report["package_verified_count"], 5)
+
+
 class TestOfflineFloatingRefs(unittest.TestCase):
     """Rule 4 (offline): floating refs and divergent pre-commit pins are rejected before review."""
 

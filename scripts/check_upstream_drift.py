@@ -153,6 +153,7 @@ REVIEWED_HOOK_SOURCES: dict[str, str] = {
     "gitleaks": "gitleaks/gitleaks",
     "zizmor": "zizmorcore/zizmor-pre-commit",
 }
+WHEEL_BUILD_TAG_RE = re.compile(r"\d\w*")
 HOOK_REPO_LINE_RE = re.compile(r"^(\s*)-\s*repo:\s*(\S+)\s*$")
 HOOK_ID_LINE_RE = re.compile(r"^\s*-\s*id:\s*(\S+)\s*$")
 
@@ -761,8 +762,14 @@ def _distribution_identity(filename: Any) -> tuple[str, str] | None:
     if not isinstance(filename, str) or not filename or any(c.isspace() or c in "/\\" for c in filename):
         return None
     if filename.endswith(".whl"):
+        # {name}-{version}(-{build tag})?-{python tag}-{abi tag}-{platform tag}.whl (PyPA); a build tag
+        # starts with a digit.
         parts = filename[: -len(".whl")].split("-")
-        return (parts[0], parts[1]) if len(parts) in (5, 6) and all(parts) else None
+        if len(parts) not in (5, 6) or not all(parts):
+            return None
+        if len(parts) == 6 and not WHEEL_BUILD_TAG_RE.fullmatch(parts[2]):
+            return None
+        return parts[0], parts[1]
     for ext in (".tar.gz", ".zip"):
         if filename.endswith(ext):
             name, sep, version = filename[: -len(ext)].rpartition("-")
@@ -1002,8 +1009,16 @@ def _git(repo_root: Path, *args: str) -> str:
     return proc.stdout
 
 
-def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
-    """Bind to the checked-out commit: input bytes equal HEAD's blobs, and GITHUB_SHA (if set) agrees."""
+def _source_binding(
+    repo_root: Path, inputs: list[str], measured: dict[str, str | None] | None = None
+) -> dict[str, Any]:
+    """Bind to one immutable commit: input bytes equal its blobs, and GITHUB_SHA (if set) agrees.
+
+    HEAD is resolved exactly once; the tree listing and every blob comparison use that captured commit ID, so
+    a checkout that moves mid-run cannot pair the named commit with another revision's bytes. When `measured`
+    (path -> sha256 or None, as recorded in the report) is given, the bytes compared with the commit's blobs
+    must also be the bytes those digests measured.
+    """
     repo_root = repo_root.resolve()
     lines = _git(repo_root, "rev-parse", "--show-toplevel", "--verify", "HEAD^{commit}").splitlines()
     if len(lines) != 2 or Path(lines[0]).resolve() != repo_root:
@@ -1015,7 +1030,7 @@ def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
     # from the checkout, an input HEAD lacks, or a changed byte all mean HEAD does not describe the inputs.
     committed: dict[str, tuple[str, str]] = {}
     listing = _git(
-        repo_root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", ".github/workflows", *inputs
+        repo_root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", ".github/workflows", *inputs
     )
     for record in filter(None, listing.split("\0")):
         meta, _, path = record.partition("\t")
@@ -1028,14 +1043,16 @@ def _source_binding(repo_root: Path, inputs: list[str]) -> dict[str, Any]:
         path = repo_root / rel
         present = path.is_file() and not path.is_symlink()
         if rel not in committed:
-            if present or path.is_symlink():
+            if present or path.is_symlink() or (measured is not None and measured.get(rel) is not None):
                 mismatched.append(rel)
             continue
         mode, oid = committed[rel]
-        if (
-            not present
-            or mode not in ("100644", "100755")
-            or _git_blob_id(path.read_bytes(), len(oid)) != oid
+        if not present or mode not in ("100644", "100755"):
+            mismatched.append(rel)
+            continue
+        data = path.read_bytes()  # one read: the blob id and the measured digest describe the same bytes
+        if _git_blob_id(data, len(oid)) != oid or (
+            measured is not None and measured.get(rel) != hashlib.sha256(data).hexdigest()
         ):
             mismatched.append(rel)
     if mismatched:
@@ -1315,7 +1332,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         # Bound after the online phase: inputs must still be the committed bytes that parity read.
-        source = _source_binding(repo_root, [entry["path"] for entry in inputs])
+        source = _source_binding(
+            repo_root,
+            [entry["path"] for entry in inputs],
+            {entry["path"]: entry["sha256"] for entry in inputs},
+        )
         report = build_report(invocation, source, inputs, targets, errors, items)
         text = json.dumps(report, indent=2) + "\n"
         validate_report(json.loads(text), repo_root, invocation, targets, source)
