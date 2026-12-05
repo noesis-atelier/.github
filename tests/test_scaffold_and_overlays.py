@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -28,12 +29,14 @@ OVERLAY_IDS = [
 
 
 def _resolve_tool(name: str) -> str | None:
-    """Resolve real binary, bypassing interactive mise shims in untrusted temp dirs."""
-    mise_installs = pathlib.Path.home() / ".local" / "share" / "mise" / "installs"
-    if mise_installs.is_dir():
-        candidates = sorted(mise_installs.glob(f"**/{name}"), reverse=True)
-        for cand in candidates:
-            if cand.is_file() and cand.stat().st_mode & 0o111:
+    """Resolve the manifest-pinned binary in mise's data dir, bypassing shims in untrusted temp dirs."""
+    pin = str(scaffold.load_json(scaffold.MANIFEST_PATH)["pinned_toolchain"].get(name, "")).lstrip("v")
+    xdg_data = os.environ.get("XDG_DATA_HOME") or str(pathlib.Path.home() / ".local" / "share")
+    data_dir = pathlib.Path(os.environ.get("MISE_DATA_DIR") or pathlib.Path(xdg_data) / "mise")
+    pin_dir = data_dir / "installs" / name / pin
+    if pin and pin_dir.is_dir():
+        for cand in sorted(pin_dir.rglob(name)):
+            if cand.is_file() and os.access(cand, os.X_OK):
                 return str(cand)
     return shutil.which(name)
 
@@ -524,7 +527,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             )
             mise_path = tmp_repo / "mise.toml"
             mise_path.write_text(
-                mise_path.read_text(encoding="utf-8").replace('ruff = "0.17"', 'ruff = "0.16"'),
+                mise_path.read_text(encoding="utf-8").replace('ruff = "0.17.6"', 'ruff = "0.16.0"'),
                 encoding="utf-8",
             )
             bad_errors, _ = drift.check_parity(tmp_repo)

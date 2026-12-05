@@ -11,6 +11,11 @@
 | `zizmorcore/zizmor-action` | `1b4550e929643b8b26a62303c6bd64814271a4f1` | MIT | https://github.com/zizmorcore/zizmor-action | 2026-11-29 | Workflow security audit (`v0.9.2`, binary `1.33.1`) | upstream |
 | `aquasecurity/trivy-action` | `ed142fd0673e97e23eac54620cfb913e5ce36c25` | Apache-2.0 | https://github.com/aquasecurity/trivy-action | 2026-11-29 | Filesystem & SPDX audit (`v0.36.0`, binary `0.76.2`) | upstream |
 | `jdx/mise-action` | `924e7c586e33d7d4bae9c14e26c5d22e2beb6e78` | MIT | https://github.com/jdx/mise-action | 2026-11-29 | Declarative mise toolchain setup (`v5.3.0`) | upstream |
+| `astral-sh/uv` | `0.13.10` | Apache-2.0 | https://github.com/astral-sh/uv | 2026-12-05 | Python package & project manager (`setup-uv` input) | upstream |
+| `jdx/mise` | `v2026.11.14` | MIT | https://github.com/jdx/mise | 2026-12-05 | Local polyglot toolchain manager | upstream |
+| `gitleaks/gitleaks` | `v8.30.1` | MIT | https://github.com/gitleaks/gitleaks | 2026-12-05 | Secret scanner binary & pre-commit hook | upstream |
+| `zizmorcore/zizmor` | `v1.33.1` | MIT | https://github.com/zizmorcore/zizmor | 2026-12-05 | GitHub Actions static audit binary | upstream |
+| `aquasecurity/trivy` | `v0.76.2` | Apache-2.0 | https://github.com/aquasecurity/trivy | 2026-12-05 | Filesystem & SPDX scanner binary | upstream |
 | `astral-sh/ruff` | `v0.17.6` | MIT | https://github.com/astral-sh/ruff | 2026-11-29 | Python lint and formatting | upstream |
 | `ast-grep/ast-grep` | `0.51.3` | MIT | https://github.com/ast-grep/ast-grep | 2026-11-29 | Structural zero-self-invention AST rules | upstream |
 | `j178/prek` | `0.5.12` | MIT | https://github.com/j178/prek | 2026-11-29 | Rust pre-commit hook runner | upstream |
