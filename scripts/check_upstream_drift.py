@@ -4,18 +4,22 @@
 Pure Python 3.13 stdlib (zero third-party imports, zero shell=True, zero trading/broker symbols).
 Verifies 1:1 parity across:
   - STUDIO_ORG_MANIFEST.json["pinned_toolchain"] <-> upstream-map.toml [toolchain]
-  - mise.toml [tools] (major.minor) <-> pinned_toolchain
+  - mise.toml [tools] exact pins <-> pinned_toolchain (floating prefixes rejected, ADR-0003)
   - pyproject.toml [dependency-groups].dev <-> pinned_toolchain
-  - .pre-commit-config.yaml frozen versions <-> pinned_toolchain
+  - .pre-commit-config.yaml frozen versions <-> pinned_toolchain; every pre-commit rev in the control plane,
+    scaffold template, and scaffold generator is a 40-char SHA with a frozen tag and identical per repo
   - UPSTREAM.md tool pins & 40-char workflow SHAs <-> .github/workflows/*.yml & templates
   - STARRED_DOMAIN_OVERLAYS.json SPDX allowlist <-> scaffold_tier0_repo.OSI_ALLOWLIST
 
-Optionally queries live GitHub Releases/Tags and PyPI JSON API (--online).
+Optionally queries live GitHub Releases/Tags and PyPI JSON API (--online). Online mode is a fail-closed
+receipt (ADR-0003): every target must resolve to a canonical, non-archived upstream whose reviewed tag still
+exists and dereferences to the pinned commit; any lookup failure or identity failure exits 3.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import http.client
 import json
 import os
@@ -39,6 +43,27 @@ PRECOMMIT_REV_RE = re.compile(
     r"^\s*-\s*repo:\s*https://github\.com/([^\s]+)\s*$\n\s*rev:\s*[0-9a-f]{40}\s*#\s*frozen:\s*v?([^\s]+)",
     re.MULTILINE,
 )
+PRECOMMIT_PIN_RE = re.compile(
+    r"^\s*-\s*repo:\s*https://github\.com/(\S+?)/?\s*$\n\s*rev:\s*(\S+)(?:[ \t]*#[ \t]*frozen:[ \t]*(\S+))?",
+    re.MULTILINE,
+)
+PRECOMMIT_PIN_SOURCES = (
+    ".pre-commit-config.yaml",
+    "templates/tier0-project-scaffold/.pre-commit-config.yaml.tmpl",
+    "scripts/scaffold_tier0_repo.py",
+)
+INTEGRITY_FAILURE_STATUSES = frozenset(
+    {"lookup-failed", "archived", "non-canonical", "pin-withdrawn", "identity-mismatch"}
+)
+
+
+class UpstreamNotFound(LookupError):
+    """The upstream API answered 404 for this path (definitive absence)."""
+
+
+class UpstreamLookupError(RuntimeError):
+    """The upstream API could not be reached or answered with a non-404 failure."""
+
 
 PYPI_PACKAGES: dict[str, str] = {
     "ruff": "ruff",
@@ -65,11 +90,6 @@ EXPECTED_OSI_ALLOWLIST = {
 
 def _norm_key(key: str) -> str:
     return key.strip().replace("-", "_").lower()
-
-
-def _major_minor(ver: str) -> str:
-    parts = ver.lstrip("v").split(".")
-    return ".".join(parts[:2]) if len(parts) >= 2 else ver.lstrip("v")
 
 
 def _https_get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 15.0) -> Any:
@@ -194,7 +214,7 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
             "pypi_package": PYPI_PACKAGES.get(norm_k, ""),
         }
 
-    # 2. mise.toml [tools] (major.minor) <-> pinned_toolchain
+    # 2. mise.toml [tools] exact pins <-> pinned_toolchain (ADR-0003: floating prefixes are rejected)
     mise_tools = mise_cfg.get("tools", {})
     for tool_name, tool_ver in sorted(mise_tools.items()):
         if tool_name == "python":
@@ -203,10 +223,11 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
         if norm_k not in pinned_norm:
             errors.append(f"mise.toml tool {tool_name!r} missing from pinned_toolchain")
             continue
-        expected_mm = _major_minor(pinned_norm[norm_k])
-        if str(tool_ver).strip() != expected_mm:
+        expected = pinned_norm[norm_k].lstrip("v")
+        if str(tool_ver).strip() != expected:
             errors.append(
-                f"mise.toml {tool_name}={tool_ver!r} != pinned_toolchain major.minor {expected_mm!r}"
+                f"mise.toml {tool_name}={tool_ver!r} != pinned_toolchain {expected!r} "
+                "(exact pin required; floating prefixes rejected)"
             )
 
     # 3. pyproject.toml [dependency-groups].dev <-> pinned_toolchain
@@ -232,6 +253,35 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
             errors.append(f".pre-commit-config.yaml missing frozen rev for {repo_slug}")
         elif got.lstrip("v") != expected_ver:
             errors.append(f".pre-commit-config.yaml {repo_slug} frozen={got!r} != {expected_ver!r}")
+
+    # 4b. Every pre-commit rev (control plane, scaffold template, scaffold generator) is an immutable
+    #     40-char SHA with a reviewed frozen tag, identical per upstream repo across all sources.
+    precommit_pins: dict[str, tuple[str, str, str]] = {}
+    for rel in PRECOMMIT_PIN_SOURCES:
+        src = repo_root / rel
+        if not src.is_file():
+            errors.append(f"Missing pre-commit pin source: {rel}")
+            continue
+        for slug, rev, frozen in PRECOMMIT_PIN_RE.findall(src.read_text(encoding="utf-8")):
+            if not SHA40_RE.fullmatch(rev) or not frozen:
+                errors.append(
+                    f"{rel}: floating pre-commit rev {rev!r} for {slug} (need 40-char SHA + frozen tag)"
+                )
+                continue
+            seen = precommit_pins.setdefault(slug, (rev.lower(), frozen, rel))
+            if seen[:2] != (rev.lower(), frozen):
+                errors.append(
+                    f"{rel}: {slug} pin {rev[:12]} ({frozen}) diverges from "
+                    f"{seen[2]} {seen[0][:12]} ({seen[1]})"
+                )
+    for slug, (sha, frozen, _rel) in sorted(precommit_pins.items()):
+        targets[f"pre-commit:{slug}"] = {
+            "category": "pre-commit-hook",
+            "repo": slug,
+            "pinned": frozen,
+            "expected_sha": sha,
+            "pypi_package": "",
+        }
 
     # 5. UPSTREAM.md <-> upstream-map.toml / pinned_toolchain & workflow SHAs
     md_rows = _parse_upstream_md(upstream_md_path, errors)
@@ -280,10 +330,15 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
     for comp, row in sorted(md_rows.items()):
         if SHA40_RE.fullmatch(row["pin"]):
             m_tag = re.search(r"`(v\d+[^`]*)`", row["role"])
+            if not m_tag:
+                errors.append(
+                    f"UPSTREAM.md {comp}: SHA pin lacks a reviewed `vX.Y.Z` tag for identity checks"
+                )
             targets[comp] = {
                 "category": "github-action",
                 "repo": row["repo"],
                 "pinned": m_tag.group(1) if m_tag else row["pin"],
+                "expected_sha": row["pin"].lower(),
                 "pypi_package": "",
             }
 
@@ -327,91 +382,124 @@ def check_parity(repo_root: Path) -> tuple[list[str], dict[str, dict[str, Any]]]
     return errors, targets
 
 
-def _query_github(repo: str, pinned: str, gh_bin: str | None) -> tuple[str, str]:
-    is_prerelease = bool(PRERELEASE_RE.search(pinned))
+def _api_get_once(path: str) -> Any:
+    gh_bin = shutil.which("gh")
     if gh_bin:
         try:
-            endpoint = (
-                f"repos/{repo}/releases?per_page=1" if is_prerelease else f"repos/{repo}/releases/latest"
-            )
-            jq_expr = (
-                ".[0] | [.tag_name, .published_at] | @tsv"
-                if is_prerelease
-                else "[.tag_name, .published_at] | @tsv"
-            )
             proc = subprocess.run(
-                [gh_bin, "api", endpoint, "--jq", jq_expr],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                check=False,
+                [gh_bin, "api", path], capture_output=True, text=True, timeout=20, check=False
             )
-            if proc.returncode == 0 and proc.stdout.strip() and not proc.stdout.strip().startswith("null"):
-                parts = proc.stdout.strip().split("\t")
-                return parts[0], parts[1] if len(parts) > 1 else ""
-            if not is_prerelease:
-                pre_proc = subprocess.run(
-                    [
-                        gh_bin,
-                        "api",
-                        f"repos/{repo}/releases?per_page=1",
-                        "--jq",
-                        ".[0] | [.tag_name, .published_at] | @tsv",
-                    ],
-                    capture_output=True,
-                    text=True,
-                    timeout=15,
-                    check=False,
-                )
-                if (
-                    pre_proc.returncode == 0
-                    and pre_proc.stdout.strip()
-                    and not pre_proc.stdout.strip().startswith("null")
-                ):
-                    parts = pre_proc.stdout.strip().split("\t")
-                    return parts[0], parts[1] if len(parts) > 1 else ""
-            tag_proc = subprocess.run(
-                [gh_bin, "api", f"repos/{repo}/tags?per_page=1", "--jq", ".[0].name"],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                check=False,
-            )
-            if tag_proc.returncode == 0 and tag_proc.stdout.strip():
-                return tag_proc.stdout.strip(), ""
-        except (subprocess.TimeoutExpired, OSError):
-            pass
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            raise UpstreamLookupError(f"gh api {path}: {type(exc).__name__}") from exc
+        if proc.returncode == 0:
+            try:
+                return json.loads(proc.stdout)
+            except json.JSONDecodeError as exc:
+                raise UpstreamLookupError(f"gh api {path}: non-JSON response") from exc
+        if "HTTP 404" in proc.stderr:
+            raise UpstreamNotFound(path)
+        raise UpstreamLookupError(f"gh api {path}: exit {proc.returncode}")
 
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    urls = (
-        [
-            f"https://api.github.com/repos/{repo}/releases?per_page=1",
-            f"https://api.github.com/repos/{repo}/tags?per_page=1",
-        ]
+    try:
+        return _https_get_json(f"https://api.github.com/{path}", headers=headers)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise UpstreamNotFound(path) from exc
+        raise UpstreamLookupError(f"GET {path}: HTTP {exc.code}") from exc
+    except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError, ValueError) as exc:
+        raise UpstreamLookupError(f"GET {path}: {type(exc).__name__}") from exc
+
+
+def _api_get(path: str, attempts: int = 2) -> Any:
+    """GET a GitHub REST path via `gh api` or HTTPS; 404 is definitive, transport errors retry once."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return _api_get_once(path)
+        except UpstreamLookupError:
+            if attempt == attempts:
+                raise
+    raise UpstreamLookupError(path)
+
+
+def _query_github(repo: str, pinned: str) -> tuple[str, str]:
+    is_prerelease = bool(PRERELEASE_RE.search(pinned))
+    paths = (
+        [f"repos/{repo}/releases?per_page=1", f"repos/{repo}/tags?per_page=1"]
         if is_prerelease
         else [
-            f"https://api.github.com/repos/{repo}/releases/latest",
-            f"https://api.github.com/repos/{repo}/releases?per_page=1",
-            f"https://api.github.com/repos/{repo}/tags?per_page=1",
+            f"repos/{repo}/releases/latest",
+            f"repos/{repo}/releases?per_page=1",
+            f"repos/{repo}/tags?per_page=1",
         ]
     )
-    for url in urls:
+    for path in paths:
         try:
-            data = _https_get_json(url, headers=headers)
-        except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError, ValueError):
+            data = _api_get(path)
+        except (UpstreamNotFound, UpstreamLookupError):
             continue
         if isinstance(data, list) and data and isinstance(data[0], dict):
-            tag = str(data[0].get("tag_name") or data[0].get("name") or "")
-            pub = str(data[0].get("published_at") or "")
-            if tag:
-                return tag, pub
-        elif isinstance(data, dict):
+            data = data[0]
+        if isinstance(data, dict):
             tag = str(data.get("tag_name") or data.get("name") or "")
-            pub = str(data.get("published_at") or "")
             if tag:
-                return tag, pub
+                return tag, str(data.get("published_at") or "")
     return "unknown", ""
+
+
+def _verify_pin(repo: str, pinned: str, expected_sha: str | None) -> dict[str, str]:
+    """Verify canonical, non-archived upstream and that the reviewed tag still resolves to the pin."""
+    try:
+        meta = _api_get(f"repos/{repo}")
+        if not isinstance(meta, dict):
+            raise UpstreamLookupError(f"repos/{repo}: unexpected payload")
+        if meta.get("archived") or meta.get("disabled"):
+            return {"failure": "archived", "detail": "upstream repository is archived or disabled"}
+        full_name = str(meta.get("full_name") or "")
+        if full_name.lower() != repo.lower() or meta.get("fork"):
+            return {
+                "failure": "non-canonical",
+                "detail": f"pinned {repo} resolves to {full_name or '?'} (fork={bool(meta.get('fork'))})",
+            }
+        candidates = [pinned] if pinned.startswith("v") else [pinned, f"v{pinned}"]
+        ref = tag = None
+        for cand in candidates:
+            try:
+                ref = _api_get(f"repos/{repo}/git/ref/tags/{cand}")
+            except UpstreamNotFound:
+                continue
+            if isinstance(ref, dict) and isinstance(ref.get("object"), dict):
+                tag = cand
+                break
+            ref = None
+        if ref is None or tag is None:
+            return {"failure": "pin-withdrawn", "detail": f"tag {'/'.join(candidates)} not found upstream"}
+        obj = ref["object"]
+        for _ in range(5):
+            if obj.get("type") != "tag":
+                break
+            obj = _api_get(f"repos/{repo}/git/tags/{obj['sha']}")["object"]
+        commit = str(obj.get("sha", "")).lower()
+        if obj.get("type") != "commit" or not SHA40_RE.fullmatch(commit):
+            return {"failure": "lookup-failed", "detail": f"tag {tag} did not dereference to a commit"}
+        if expected_sha and commit != expected_sha.lower():
+            return {
+                "failure": "identity-mismatch",
+                "detail": f"tag {tag} -> {commit[:12]} != pinned {expected_sha[:12]}",
+                "verified_tag": tag,
+                "resolved_commit": commit,
+            }
+        return {
+            "failure": "",
+            "detail": f"tag {tag} -> {commit[:12]}",
+            "verified_tag": tag,
+            "resolved_commit": commit,
+        }
+    except UpstreamNotFound as exc:
+        return {"failure": "lookup-failed", "detail": f"not found: {exc}"}
+    except (UpstreamLookupError, KeyError, TypeError) as exc:
+        return {"failure": "lookup-failed", "detail": str(exc) or type(exc).__name__}
 
 
 def _query_pypi(pkg: str) -> str:
@@ -439,16 +527,39 @@ def _normalize_tag(tag: str) -> str:
     return t
 
 
-def run_online_checks(targets: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    gh_bin = shutil.which("gh")
+def _source_commit(repo_root: Path) -> str:
+    env_sha = os.environ.get("GITHUB_SHA", "").strip()
+    if SHA40_RE.fullmatch(env_sha):
+        return env_sha.lower()
+    git_bin = shutil.which("git")
+    if git_bin:
+        proc = subprocess.run(
+            [git_bin, "-C", str(repo_root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if proc.returncode == 0 and SHA40_RE.fullmatch(proc.stdout.strip()):
+            return proc.stdout.strip().lower()
+    return "unknown"
+
+
+def run_online_checks(targets: dict[str, dict[str, Any]], repo_root: Path) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     for key in sorted(targets.keys()):
         entry = targets[key]
         repo = str(entry.get("repo", "")).strip()
         pinned = str(entry.get("pinned", "")).strip()
         pypi_pkg = str(entry.get("pypi_package", "")).strip()
+        expected_sha = entry.get("expected_sha") or None
 
-        latest_github, published_at = _query_github(repo, pinned, gh_bin) if repo else ("unknown", "")
+        identity = (
+            _verify_pin(repo, pinned, expected_sha)
+            if repo
+            else {"failure": "lookup-failed", "detail": "no upstream repository declared"}
+        )
+        latest_github, published_at = _query_github(repo, pinned) if repo else ("unknown", "")
         latest_pypi = _query_pypi(pypi_pkg) if pypi_pkg else ""
 
         norm_pinned = pinned.lstrip("v")
@@ -458,7 +569,9 @@ def run_online_checks(targets: dict[str, dict[str, Any]]) -> dict[str, Any]:
         elif latest_github and latest_github != "unknown":
             latest_val = _normalize_tag(latest_github)
 
-        if latest_val is None:
+        if identity["failure"]:
+            status = identity["failure"]
+        elif latest_val is None:
             status = "lookup-failed"
         elif latest_val != norm_pinned:
             status = "drift-available"
@@ -472,6 +585,10 @@ def run_online_checks(targets: dict[str, dict[str, Any]]) -> dict[str, Any]:
                 "repo": repo,
                 "pypi_package": pypi_pkg or None,
                 "pinned": pinned,
+                "expected_sha": expected_sha,
+                "verified_tag": identity.get("verified_tag"),
+                "resolved_commit": identity.get("resolved_commit"),
+                "identity_detail": identity["detail"],
                 "latest_github": latest_github,
                 "latest_pypi": latest_pypi or None,
                 "published_at": published_at,
@@ -479,12 +596,17 @@ def run_online_checks(targets: dict[str, dict[str, Any]]) -> dict[str, Any]:
             }
         )
 
+    integrity_failed = sum(1 for r in items if r["status"] in INTEGRITY_FAILURE_STATUSES)
     return {
-        "schema": "studio.upstream-drift.v1",
+        "schema": "studio.upstream-drift.v2",
+        "source_commit": _source_commit(repo_root),
+        "generated_at_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_count": len(items),
+        "verified_count": len(items) - integrity_failed,
         "current_count": sum(1 for r in items if r["status"] == "current"),
         "drift_count": sum(1 for r in items if r["status"] == "drift-available"),
         "lookup_failed_count": sum(1 for r in items if r["status"] == "lookup-failed"),
+        "integrity_failed_count": integrity_failed,
         "items": items,
     }
 
@@ -495,14 +617,16 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"- Checked: `{report['checked_count']}` | Current: `{report['current_count']}` | "
         f"Drift Available: `{report['drift_count']}` | "
-        f"Lookup Failed: `{report['lookup_failed_count']}`",
+        f"Lookup Failed: `{report['lookup_failed_count']}` | "
+        f"Identity Verified: `{report['verified_count']}/{report['checked_count']}`",
+        f"- Source commit: `{report['source_commit']}` | Generated: `{report['generated_at_utc']}`",
         "",
-        "| Component | Category | Pinned | GitHub Latest | PyPI Latest | Status |",
-        "|---|---|---|---|---|---|",
+        "| Component | Category | Pinned | Pin Identity | GitHub Latest | PyPI Latest | Status |",
+        "|---|---|---|---|---|---|---|",
     ]
     for item in report["items"]:
         lines.append(
-            f"| `{item['name']}` | `{item['category']}` | `{item['pinned']}` | "
+            f"| `{item['name']}` | `{item['category']}` | `{item['pinned']}` | `{item['identity_detail']}` | "
             f"`{item['latest_github']}` | `{item['latest_pypi'] or '-'}` | `{item['status']}` |"
         )
     return "\n".join(lines) + "\n"
@@ -531,11 +655,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"CHECK_UPSTREAM_PARITY_OK=1 targets={len(targets)}")
 
     if args.online:
-        if errors and not targets:
+        if errors:
+            # Never publish a drift receipt for a control plane whose offline pins disagree (ADR-0003).
             for err in errors:
                 print(f"[FAIL] {err}", file=sys.stderr)
             return 1
-        report = run_online_checks(targets)
+        report = run_online_checks(targets, repo_root)
         if args.json_out is not None:
             args.json_out.parent.mkdir(parents=True, exist_ok=True)
             args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -544,6 +669,13 @@ def main(argv: list[str] | None = None) -> int:
             args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
             args.markdown_out.write_text(md, encoding="utf-8")
         print(md)
+        failed = [i for i in report["items"] if i["status"] in INTEGRITY_FAILURE_STATUSES]
+        if report["checked_count"] == 0 or failed:
+            if report["checked_count"] == 0:
+                print("[FAIL] empty upstream receipt: zero targets checked", file=sys.stderr)
+            for item in failed:
+                print(f"[FAIL] {item['name']}: {item['status']} ({item['identity_detail']})", file=sys.stderr)
+            return 3
         if args.fail_on_drift and report["drift_count"] > 0:
             return 2
 

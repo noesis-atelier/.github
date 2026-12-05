@@ -1,15 +1,15 @@
 # Studio Org Tier-0 — Declarative Upstream CLI Toolchain Manifest
 [tools]
 python = "3.13"
-uv = "0.13"
-just = "1.59"
-ruff = "0.17"
-gitleaks = "8.30"
-trivy = "0.76"
-zizmor = "1.33"
-syft = "1.57"
-prek = "0.5"
-ast-grep = "0.51"
+uv = "0.13.10"
+just = "1.59.0"
+ruff = "0.17.6"
+gitleaks = "8.30.1"
+trivy = "0.76.2"
+zizmor = "1.33.1"
+syft = "1.57.2"
+prek = "0.5.12"
+ast-grep = "0.51.3"
 
 [env]
 PYTHONDONTWRITEBYTECODE = "1"

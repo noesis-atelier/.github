@@ -1,5 +1,6 @@
 # Scheduled Weekly Upstream Release Drift Audit for noesis-atelier/.github.
 # Strictly read-only; uploads structured JSON drift report artifact and step summary.
+# Fails closed (exit 3) on unverified pin identity or lookup failure; drift stays advisory (ADR-0003).
 
 name: Studio Org — Weekly Upstream Drift
 
