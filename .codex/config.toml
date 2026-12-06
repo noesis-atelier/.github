@@ -4,7 +4,6 @@ model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 
 [features]
-fast_mode = true
 multi_agent_v2 = true
 memories = true
 

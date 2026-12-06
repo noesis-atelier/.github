@@ -396,7 +396,6 @@ def _write_mcp_configs(
         'sandbox_mode = "workspace-write"',
         "",
         "[features]",
-        "fast_mode = true",
         "multi_agent_v2 = true",
         "memories = true",
         "",
