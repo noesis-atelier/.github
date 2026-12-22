@@ -108,7 +108,11 @@ def _resolve_tool(name: str) -> str | None:
 
 class TestStudioOrgControlPlane(unittest.TestCase):
     def test_starred_overlays_spdx_firewall(self) -> None:
-        overlays = scaffold.load_json(ROOT / "STARRED_DOMAIN_OVERLAYS.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_repo = pathlib.Path(tmp) / "repo"
+            tmp_repo.mkdir()
+            _copy_allowlisted_files(ROOT, tmp_repo, ["STARRED_DOMAIN_OVERLAYS.json"])
+            overlays = scaffold.load_json(tmp_repo / "STARRED_DOMAIN_OVERLAYS.json")
         summary = overlays["audit_summary"]
         self.assertEqual(summary["total_starred"], 644)
         self.assertGreater(summary["osi_verified_count"], 500)
@@ -131,7 +135,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 self.assertNotEqual(w["spdx"], "NOASSERTION")
 
     def test_studio_org_manifest_two_tier_hybrid(self) -> None:
-        manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_repo = pathlib.Path(tmp) / "repo"
+            tmp_repo.mkdir()
+            _copy_allowlisted_files(ROOT, tmp_repo, ["STUDIO_ORG_MANIFEST.json"])
+            manifest = scaffold.load_json(tmp_repo / "STUDIO_ORG_MANIFEST.json")
         self.assertEqual(manifest["org_slug"], "noesis-atelier")
         self.assertEqual(manifest["architecture_model"]["adr"], "ADR-0001")
         self.assertEqual(manifest["architecture_model"]["tier_1_public_open_core"]["visibility"], "PUBLIC")
@@ -609,8 +617,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         hits: list[str] = []
         for rel in tracked:
             path = ROOT / rel
-            if not path.is_file():
+            if path.is_symlink() or not path.is_file():
                 continue
+            scaffold._validate_regular_repo_file(path, ROOT)
             try:
                 content = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
@@ -792,11 +801,20 @@ class TestStudioOrgControlPlane(unittest.TestCase):
 
     def test_ci_zsi_guard_catches_binary_shebang_and_per_vector_exec(self) -> None:
         wf_text = (ROOT / ".github" / "workflows" / "_tier0-security-gate.yml").read_text(encoding="utf-8")
-        m = re.search(r"python3 - <<'PY'\n(.*?)\n          PY", wf_text, re.DOTALL)
-        self.assertIsNotNone(m, "Missing inline ZSI guard Python block in _tier0-security-gate.yml")
+        self.assertIn("python3 -I - <<'PY'", wf_text)
+        m = re.search(r"python3 -I - <<'PY'\n(.*?)\n          PY", wf_text, re.DOTALL)
+        self.assertIsNotNone(m, "Missing inline python3 -I ZSI guard block in _tier0-security-gate.yml")
         script = "\n".join(line[10:] for line in m.group(1).splitlines())
 
-        # Positive run against current repo
+        # Verify scaffold template also enables python3 -I ZSI guard
+        tmpl_text = (
+            ROOT / "templates" / "tier0-project-scaffold" / ".github" / "workflows" / "ci.yml.tmpl"
+        ).read_text(encoding="utf-8")
+        self.assertIn('ENABLE_ZSI_GUARD: "true"', tmpl_text)
+        self.assertIn("python3 -I - <<'PY'", tmpl_text)
+        self.assertIn("src/{{PKG_NAME}}/__init__.py", tmpl_text)
+
+        # Positive run against current repo (isolated mode -I prevents stdlib shadowing)
         env_pos = _clean_git_env(
             {
                 "ZSI_ALLOWED_SCRIPTS": (
@@ -822,11 +840,17 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             }
         )
         pos = subprocess.run(
-            [sys.executable, "-c", script], cwd=ROOT, env=env_pos, capture_output=True, text=True, check=False
+            [sys.executable, "-I", "-c", script],
+            cwd=ROOT,
+            env=env_pos,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         self.assertEqual(pos.returncode, 0, pos.stdout + pos.stderr)
 
-        # Negative fixture: binary probe.png starting with #!, 100755 check_upstream_drift.py, bad symlink
+        # Negative fixture: binary probe.png starting with #!, 100755 check_upstream_drift.py,
+        # bad symlink, hostile GEMINI.md -> /etc/passwd, and shadowing subprocess.py
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp) / "neg"
             repo.mkdir()
@@ -835,8 +859,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             (repo / "scripts").mkdir()
             (repo / "scripts" / "check_upstream_drift.py").write_text("# drift\n", encoding="utf-8")
             (repo / "bad-link").symlink_to("probe.png")
+            (repo / "GEMINI.md").symlink_to("/etc/passwd")
+            (repo / "subprocess.py").write_text("raise RuntimeError('SHADOWED')\n", encoding="utf-8")
             subprocess.run(
-                ["git", "add", "probe.png", "scripts/check_upstream_drift.py", "bad-link"],
+                ["git", "add", "probe.png", "scripts/check_upstream_drift.py", "bad-link", "GEMINI.md"],
                 cwd=repo,
                 env=_clean_git_env(),
                 check=True,
@@ -848,7 +874,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 check=True,
             )
             neg = subprocess.run(
-                [sys.executable, "-c", script],
+                [sys.executable, "-I", "-c", script],
                 cwd=repo,
                 env=env_pos,
                 capture_output=True,
@@ -856,9 +882,11 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 check=False,
             )
             self.assertNotEqual(neg.returncode, 0, "CI ZSI guard should reject hostile fixtures")
+            self.assertNotIn("SHADOWED", neg.stderr)
             self.assertIn("probe.png", neg.stderr)
             self.assertIn("100755", neg.stderr)
             self.assertIn("bad-link", neg.stderr)
+            self.assertIn("invalid GEMINI.md symlink target", neg.stderr)
 
 
 if __name__ == "__main__":

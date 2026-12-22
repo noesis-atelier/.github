@@ -346,12 +346,17 @@ def _codex_toml_escape(text: str) -> str:
 def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> list[str]:
     """Generate 3-runtime worker parity & 6/6 stdio MCP configs from .claude/agents/*.md."""
     claude_agents_dir = target_dir / ".claude" / "agents"
-    if not claude_agents_dir.is_dir():
-        raise FileNotFoundError(f"Missing canonical .claude/agents directory in {target_dir}")
+    if not claude_agents_dir.is_dir() or claude_agents_dir.is_symlink():
+        raise FileNotFoundError(f"Missing non-symlink .claude/agents directory in {target_dir}")
+    for ancestor in (target_dir / ".claude", claude_agents_dir):
+        if ancestor.is_symlink():
+            raise ValueError(f"Refusing symlink directory: {ancestor}")
 
     agent_files = sorted(claude_agents_dir.glob("*.md"))
     if not agent_files:
         raise ValueError(f"No canonical agent markdown files found in {claude_agents_dir}")
+    for agent_path in agent_files:
+        _validate_regular_repo_file(agent_path, target_dir)
 
     codex_agents_dir = target_dir / ".codex" / "agents"
     codex_agents_dir.mkdir(parents=True, exist_ok=True)
@@ -684,7 +689,11 @@ def scaffold_project(
             else output_dir / rel_str
         )
         dest.parent.mkdir(parents=True, exist_ok=True)
-        raw_tmpl = overrides.get(rel_str, tmpl_path.read_text(encoding="utf-8"))
+        if rel_str in overrides:
+            raw_tmpl = overrides[rel_str]
+        else:
+            _validate_regular_repo_file(tmpl_path, TEMPLATE_DIR)
+            raw_tmpl = tmpl_path.read_text(encoding="utf-8")
         rendered = _render_template(raw_tmpl, replacements)
         dest.write_text(rendered, encoding="utf-8")
         if dest.suffix == ".sh":
@@ -730,6 +739,8 @@ def validate_manifest_and_repo(
     if profile not in HARNESS_PROFILES:
         raise ValueError(f"Unknown profile '{profile}'. Valid profiles: {', '.join(HARNESS_PROFILES)}")
 
+    _validate_regular_repo_file(MANIFEST_PATH, REPO_ROOT)
+    _validate_regular_repo_file(OVERLAYS_PATH, REPO_ROOT)
     manifest = load_json(MANIFEST_PATH)
     overlays = load_json(OVERLAYS_PATH)
 
@@ -848,6 +859,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.sync_workers:
+        _validate_regular_repo_file(MANIFEST_PATH, REPO_ROOT)
         manifest = load_json(MANIFEST_PATH)
         roles = sync_runtime_workers_and_mcp(args.sync_workers.resolve(), manifest)
         print(f"SYNC_WORKERS_OK roles={len(roles)} ({', '.join(roles)})")

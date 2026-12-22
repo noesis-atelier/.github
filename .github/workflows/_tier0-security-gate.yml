@@ -154,7 +154,7 @@ jobs:
           ZSI_ALLOWED_SYMLINKS: ${{ inputs.zsi-allowed-symlinks }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python3 -I - <<'PY'
           import os, re, subprocess, sys
 
           SCRIPT_EXT_RE = re.compile(r"\.(?:py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$", re.IGNORECASE)
@@ -197,6 +197,10 @@ jobs:
               if mode == "120000":
                   if path not in allowed_symlinks:
                       failures.append(f"forbidden symlink (120000): {path}")
+                  elif path == "GEMINI.md":
+                      target_b = subprocess.check_output(["git", "cat-file", "-p", oid])
+                      if target_b != b"AGENTS.md":
+                          failures.append(f"invalid GEMINI.md symlink target: {target_b!r} (expected b'AGENTS.md')")
                   continue
               if SCRIPT_EXT_RE.search(path) and not path.startswith("tests/") and path not in allowed_scripts:
                   failures.append(f"forbidden script extension: {path}")
