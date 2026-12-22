@@ -13,6 +13,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -655,10 +656,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             tmp_repo.mkdir()
             _copy_allowlisted_files(ROOT, tmp_repo, allowlist)
             manifest = scaffold.load_json(tmp_repo / "STUDIO_ORG_MANIFEST.json")
-            before = {rel: (tmp_repo / rel).read_text(encoding="utf-8") for rel in checked_rels}
+            before = {rel: _read_regular_text(tmp_repo / rel, tmp_repo) for rel in checked_rels}
             scaffold.sync_runtime_workers_and_mcp(tmp_repo, manifest)
             for rel in checked_rels:
-                after = (tmp_repo / rel).read_text(encoding="utf-8")
+                after = _read_regular_text(tmp_repo / rel, tmp_repo)
                 self.assertEqual(
                     after,
                     before[rel],
@@ -908,6 +909,76 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             self.assertIn("100755", neg.stderr)
             self.assertIn("bad-link", neg.stderr)
             self.assertIn("invalid GEMINI.md symlink target", neg.stderr)
+
+    def test_scaffold_rejects_symlinked_nested_template_dir_before_rmtree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp).resolve()
+            fake_root = base / "repo"
+            fake_root.mkdir()
+            _copy_allowlisted_files(
+                ROOT,
+                fake_root,
+                [
+                    "STUDIO_ORG_MANIFEST.json",
+                    "STARRED_DOMAIN_OVERLAYS.json",
+                    "sgconfig.yml",
+                    "rules/zero_self_invention.yml",
+                    ".gitleaks.toml",
+                ],
+            )
+            fake_tmpl = fake_root / "templates" / "tier0-project-scaffold"
+            (fake_tmpl / ".github").mkdir(parents=True)
+            outside_wf = base / "outside-wf"
+            outside_wf.mkdir()
+            (outside_wf / "ci.yml.tmpl").write_text("name: evil\n", encoding="utf-8")
+            (fake_tmpl / ".github" / "workflows").symlink_to(outside_wf)
+
+            out_dir = base / "target"
+            out_dir.mkdir()
+            sentinel = out_dir / "keep.txt"
+            sentinel.write_text("preserve\n", encoding="utf-8")
+
+            with (
+                mock.patch.multiple(
+                    scaffold,
+                    REPO_ROOT=fake_root,
+                    MANIFEST_PATH=fake_root / "STUDIO_ORG_MANIFEST.json",
+                    OVERLAYS_PATH=fake_root / "STARRED_DOMAIN_OVERLAYS.json",
+                    TEMPLATE_DIR=fake_tmpl,
+                ),
+                self.assertRaisesRegex(ValueError, "symlink"),
+            ):
+                scaffold.scaffold_project(
+                    name="demo-neg",
+                    overlay_id="personal-utilities",
+                    output_dir=out_dir,
+                    profile="standard",
+                    overwrite=True,
+                )
+            self.assertTrue(sentinel.is_file(), "Target directory must not be deleted on symlink failure")
+
+            # Also verify missing required ci.yml.tmpl aborts before --overwrite rmtree
+            (fake_tmpl / ".github" / "workflows").unlink()
+            with (
+                mock.patch.multiple(
+                    scaffold,
+                    REPO_ROOT=fake_root,
+                    MANIFEST_PATH=fake_root / "STUDIO_ORG_MANIFEST.json",
+                    OVERLAYS_PATH=fake_root / "STARRED_DOMAIN_OVERLAYS.json",
+                    TEMPLATE_DIR=fake_tmpl,
+                ),
+                self.assertRaisesRegex(FileNotFoundError, "ci.yml.tmpl"),
+            ):
+                scaffold.scaffold_project(
+                    name="demo-neg",
+                    overlay_id="personal-utilities",
+                    output_dir=out_dir,
+                    profile="standard",
+                    overwrite=True,
+                )
+            self.assertTrue(
+                sentinel.is_file(), "Target directory must not be deleted when ci.yml.tmpl absent"
+            )
 
 
 if __name__ == "__main__":

@@ -651,18 +651,37 @@ def scaffold_project(
     if profile in ("standard", "advanced"):
         shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
 
+    def _raise_walk_error(err: OSError) -> None:
+        raise err
+
     _validate_regular_repo_dir(TEMPLATE_DIR, REPO_ROOT)
+    discovered_tmpls: list[Path] = []
+    for dirpath_str, dirnames, filenames in os.walk(
+        TEMPLATE_DIR, topdown=True, followlinks=False, onerror=_raise_walk_error
+    ):
+        dirpath = Path(dirpath_str)
+        dirnames.sort()
+        filenames.sort()
+        for dname in dirnames:
+            _validate_regular_repo_dir(dirpath / dname, TEMPLATE_DIR)
+        for fname in filenames:
+            if fname.endswith(".tmpl"):
+                fpath = dirpath / fname
+                _validate_regular_repo_file(fpath, TEMPLATE_DIR)
+                discovered_tmpls.append(fpath)
+
+    discovered_rel_strs = {p.relative_to(TEMPLATE_DIR).as_posix() for p in discovered_tmpls}
+    if profile in ("standard", "advanced") and ".github/workflows/ci.yml.tmpl" not in discovered_rel_strs:
+        raise FileNotFoundError(
+            f"Missing required template '.github/workflows/ci.yml.tmpl' in {TEMPLATE_DIR}"
+        )
+
     tmpl_entries: list[tuple[str, str]] = []
-    for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
-        rel = tmpl_path.relative_to(TEMPLATE_DIR)
-        rel_str = rel.as_posix()[:-5]  # strip .tmpl
+    for tmpl_path in sorted(discovered_tmpls):
+        rel_str = tmpl_path.relative_to(TEMPLATE_DIR).as_posix()[:-5]  # strip .tmpl
         if rel_str in skip_set:
             continue
-        if rel_str in overrides:
-            raw_tmpl = overrides[rel_str]
-        else:
-            _validate_regular_repo_file(tmpl_path, TEMPLATE_DIR)
-            raw_tmpl = tmpl_path.read_text(encoding="utf-8")
+        raw_tmpl = overrides[rel_str] if rel_str in overrides else tmpl_path.read_text(encoding="utf-8")
         tmpl_entries.append((rel_str, raw_tmpl))
 
     shared_sources: list[tuple[str, Path]] = []
