@@ -558,6 +558,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
 
     def test_sync_workers_is_byte_idempotent_with_control_plane(self) -> None:
         manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
+        claude_agent_rels = [
+            f".claude/agents/{p.name}" for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))
+        ]
         checked_rels = [
             ".mcp.json",
             ".pi/mcp.json",
@@ -567,13 +570,18 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             "opencode.json",
             *[f".codex/agents/{p.stem}.toml" for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))],
         ]
+        allowlist = [*claude_agent_rels, *checked_rels]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_repo = pathlib.Path(tmp) / "repo"
-            shutil.copytree(
-                ROOT,
-                tmp_repo,
-                ignore=shutil.ignore_patterns(".git", "__pycache__", ".ruff_cache", ".pytest_cache"),
-            )
+            tmp_repo.mkdir()
+            for rel in allowlist:
+                src = ROOT / rel
+                self.assertFalse(src.is_symlink(), f"Refusing symlink in allowlist: {rel}")
+                self.assertTrue(src.is_file(), f"Missing allowlisted file: {rel}")
+                self.assertTrue(src.resolve().is_relative_to(ROOT.resolve()), f"Escapes repo root: {rel}")
+                dst = tmp_repo / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst, follow_symlinks=False)
             before = {rel: (tmp_repo / rel).read_text(encoding="utf-8") for rel in checked_rels}
             scaffold.sync_runtime_workers_and_mcp(tmp_repo, manifest)
             for rel in checked_rels:
