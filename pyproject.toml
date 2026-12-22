@@ -9,8 +9,8 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-  "ruff==0.17.6",
-  "ast-grep-cli==0.51.3",
+  "ruff==0.17.7",
+  "ast-grep-cli==0.51.4",
 ]
 
 [tool.ruff]

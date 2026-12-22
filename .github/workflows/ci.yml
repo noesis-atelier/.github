@@ -24,7 +24,7 @@ jobs:
     uses: ./.github/workflows/_tier0-python-gate.yml # zizmor: ignore[self-repository]
     with:
       python-version: "3.13"
-      uv-version: "0.13.10"
+      uv-version: "0.13.14"
       run-uv-sync: false
 
   creative-governance-gate:
@@ -34,7 +34,7 @@ jobs:
     uses: ./.github/workflows/_tier0-web-creative-gate.yml # zizmor: ignore[self-repository]
     with:
       python-version: "3.13"
-      uv-version: "0.13.10"
+      uv-version: "0.13.14"
 
   security-gate:
     name: Tier-0 Security & Supply-Chain Gate
@@ -43,4 +43,4 @@ jobs:
     uses: ./.github/workflows/_tier0-security-gate.yml # zizmor: ignore[self-repository]
     with:
       zizmor-version: "1.33.1"
-      trivy-version: "v0.76.2"
+      trivy-version: "v0.77.0"

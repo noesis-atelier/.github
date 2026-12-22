@@ -14,7 +14,7 @@ args = []
 
 [mcp_servers.xerj]
 command = "xerj"
-args = ["mcp"]
+args = ["mcp", "--no-autostart", "--disable-feedback"]
 
 [mcp_servers.xerj.env]
 XERJ_URL = "http://127.0.0.1:9200"

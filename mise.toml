@@ -5,10 +5,10 @@ uv = "0.13"
 just = "1.59"
 ruff = "0.17"
 gitleaks = "8.30"
-trivy = "0.76"
+trivy = "0.77"
 zizmor = "1.33"
 syft = "1.57"
-prek = "0.5"
+prek = "0.6"
 ast-grep = "0.51"
 
 [env]

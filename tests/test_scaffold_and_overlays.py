@@ -94,7 +94,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 "noesis-atelier/nas-ops",
             },
         )
-        self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.281")
+        self.assertEqual(manifest["tier0_foundation_rule"]["orca_version_pin"], "1.4.315")
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_bytes"], 20000)
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_lines"], 45)
         self.assertEqual(manifest["tier0_foundation_rule"]["agents_md_max_chars"], 1600)
@@ -113,14 +113,15 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             "b7361423998d6c900b5736c442ca3d7c6371cffb",
         )
         self.assertEqual(
+            manifest["verified_ecosystem_commits"]["sota_harness"],
+            "d319f44cb3fe2500a8cf6daa8e02fa31aae590a1",
+        )
+        self.assertNotIn("mac_sota_ecosystem", manifest["verified_ecosystem_commits"])
+        self.assertNotIn("agy_sota_convergence", manifest["verified_ecosystem_commits"])
+        self.assertEqual(
             manifest["verified_ecosystem_commits"]["native_agent_stack_dot_github"],
             "fff892d43206a6b14fb5d9f5c2c96dada0ce7351",
         )
-        self.assertEqual(
-            manifest["verified_ecosystem_commits"]["mac_sota_ecosystem"],
-            "1c8e358732abaf0b5740850cb434d5085b0f0d35",
-        )
-        self.assertEqual(manifest["verified_ecosystem_commits"]["mac_sota_ecosystem_pr15"], "4c3c74c5")
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["compounding_research"],
             "83404715ca1e371786ef33ce8ac48eb0c55a8107",
@@ -169,10 +170,6 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["phoyo"],
             "3dcf83040d78c28ade90ad4418a7f828d64a8541",
-        )
-        self.assertEqual(
-            manifest["verified_ecosystem_commits"]["agy_sota_convergence"],
-            "79942842763a9f0ced12e4bbd50dedcac01c3071",
         )
         self.assertEqual(
             manifest["verified_ecosystem_commits"]["ai_systems_lab"],
@@ -286,7 +283,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 self.assertTrue((target / "rules" / "zero_self_invention.yml").is_file())
                 self.assertTrue((target / ".gitleaks.toml").is_file())
                 self.assertTrue((target / "orca.yaml").is_file())
-                self.assertIn("1.4.281", (target / "orca.yaml").read_text(encoding="utf-8"))
+                self.assertIn("1.4.315", (target / "orca.yaml").read_text(encoding="utf-8"))
                 self.assertTrue((target / "docs" / "adr" / "CATALOG.md").is_file())
                 ci_text = (target / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
                 self.assertIn("aquasecurity/trivy-action@", ci_text)
