@@ -1,7 +1,7 @@
 # Tier-0 Ecosystem Convergence Roadmap
 
-**Last Verified:** `2026-12-02`  
-**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`, `fff892d4`) + `seathatflowsinourveins/mac-sota-ecosystem` (`MAC_SOTA_CONVERGENCE_MANIFEST.json`, `8ee2df59`).
+**Last Verified:** `2026-12-22` (historical wave notes below retain original completion dates)  
+**SSOT Authority:** `seathatflowsinourveins/noesis` (`AGENTS.md`, `PHILOSOPHY_COMPOUNDING_MANIFEST.json`) + `native-agent-stack/.github` (`ECOSYSTEM_ORG_MANIFEST.json`, `fff892d4`) + `seathatflowsinourveins/sota-harness` (`d319f44`; `mac-sota-ecosystem` and `agy-sota-convergence` archived `2026-12-22`).
 
 ---
 

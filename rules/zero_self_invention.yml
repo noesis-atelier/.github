@@ -46,11 +46,11 @@ files: [src/**/*.py, scripts/**/*.py]
 id: no-live-broker-ports
 language: python
 severity: error
-message: Hard-refused live broker endpoint or live port (4001/7496/8798/8796) prohibited.
+message: Hard-refused live broker endpoint or forbidden port (4001/4002/7496/7497/8798/8796/9223) prohibited.
 rule:
   any:
     - { kind: string_content, regex: '(?i)(?:^|//|[^a-z0-9.-])api\.alpaca\.markets' }
-    - { kind: string_content, regex: '(?i)(?:(?:https?|wss?|tcp)://[^\s"''`]*?:|(?:[A-Za-z0-9.-]+|\[[0-9a-fA-F:]+\]):|^:|--port=)(?:4001|7496|8798|8796)\b' }
+    - { kind: string_content, regex: '(?i)(?:(?:https?|wss?|tcp)://[^\s"''`]*?:|(?:[A-Za-z0-9.-]+|\[[0-9a-fA-F:]+\]):|^:|--port=)(?:4001|4002|7496|7497|8798|8796|9223)\b' }
 files: [src/**/*.py, scripts/**/*.py]
 ---
 id: no-hardcoded-home-path-python

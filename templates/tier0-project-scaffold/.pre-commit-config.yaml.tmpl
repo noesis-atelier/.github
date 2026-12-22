@@ -6,7 +6,7 @@ repos:
       - id: check-toml
       - id: check-json
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:
       - id: ruff-check
         files: ^(src|tests|scripts)/
@@ -35,3 +35,35 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # Local prek hooks are fast best-effort defense-in-depth (types: [text] skips binary files and
+      # types: [executable] reads FS mode, not git index). Authoritative raw-blob `#!` and git-index
+      # 100755/120000 enforcement runs on Linux CI in _tier0-security-gate.yml.
+      - id: no-new-script-files
+        name: ban new script files outside tests/
+        entry: "Non-test scripts are forbidden outside tests/ (use native upstream configs/CLIs)."
+        language: fail
+        types: []
+        files: '(?i)\.(py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$'
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+      - id: no-new-executables
+        name: ban new executable files (FS mode, best-effort)
+        entry: "Executable files are forbidden outside allowlisted scripts/ (use native upstream configs/CLIs)."
+        language: fail
+        types: [executable]
+        exclude: '^scripts/(archive_worktree|bootstrap)_env\.sh$'
+      - id: no-new-script-types
+        name: ban new script types outside tests/
+        entry: "Script-typed files are forbidden outside tests/ (use native upstream configs/CLIs)."
+        language: fail
+        types_or: [shell, python, ruby, perl, javascript, ts]
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+      - id: no-new-shebangs
+        name: ban new text shebang files (best-effort; CI checks raw blobs)
+        entry: '\A#!'
+        language: pygrep
+        args: [--multiline]
+        types: [text]
+        exclude: '^scripts/(archive_worktree|bootstrap)_env\.sh$'
+  - repo: builtin
+    hooks:
+      - id: check-shebang-scripts-are-executable

@@ -16,7 +16,7 @@ As the `noesis-atelier` portfolio expanded across lightweight ops utilities (`na
 ## Decision Outcome
 
 1. **Strict Three-Layer / Two-Ecosystem Isolation Boundary:**
-   - **Shared Global Layer-A (`SOTA Harness Foundation`):** Strictly domain-neutral workstation charter (`CHARTER.md`), shared core skills, `codebase-memory-mcp`, `xerj`, `mise`, `uv`, `prek`, `ruff`, `ty`, `ast-grep`, `gitleaks`, `zizmor`, `orca`, `seathatflowsinourveins/mac-sota-ecosystem`, and `seathatflowsinourveins/agy-sota-convergence` (`0` trading bleed, `0` TouchDesigner domain bleed).
+   - **Shared Global Layer-A (`SOTA Harness Foundation`):** Strictly domain-neutral workstation charter (`CHARTER.md`), shared core skills, `codebase-memory-mcp`, `xerj`, `mise`, `uv`, `prek`, `ruff`, `ty`, `ast-grep`, `gitleaks`, `zizmor`, `orca`, and `seathatflowsinourveins/sota-harness` (`0` trading bleed, `0` TouchDesigner domain bleed; `mac-sota-ecosystem` and `agy-sota-convergence` archived 2026-12-22).
    - **Ecosystem 1 — Main Trading Ecosystem (Isolated):** `seathatflowsinourveins/noesis`, `native-agent-stack/.github`, `market-data/`, `upstream/`, and cold `tier0-quant`.
      - **Sole Ecosystem 2 Interface:** One-way Point-in-Time (PIT) JSON export conforming to `tier0.conviction-universe-rank.v1` (`<= 2026-10-15`), `MAC_BROKER_PORTS=0`.
    - **Ecosystem 2 — Non-Trading Personal, Studio & Research Ecosystem (`noesis-atelier` + Air-Gapped Vaults):** Divided by visibility (`Tier-1 Public` vs `Tier-2 Private` + `Air-Gapped Local-Only`) AND governed proportionally via three harness profiles (`light`, `standard`, `advanced`).
@@ -26,7 +26,7 @@ As the `noesis-atelier` portfolio expanded across lightweight ops utilities (`na
      - *Repositories:* `noesis-atelier/nas-ops`, `noesis-atelier/phoyo`.
    - **`Tier-Standard` (`--profile standard`):** Clean multi-runtime AAIF root, `mise.toml`, `UPSTREAM.md`, `upstream-map.toml`, `UPSTREAM_SKILLS_LOCK.json`, domain test suite (`pytest`/`ruff` or `npm test`), `just check`, `prek`, `gitleaks`, and MADR `docs/adr/CATALOG.md` (with CI workflow for Tier-1 public repos).
      - *Repositories:* `noesis-atelier/week9-pixel-studio`, `noesis-atelier/week10-sound-studio`, `noesis-atelier/week11-sound-lab`, `noesis-atelier/librarium`, `noesis-atelier/librarium-course`.
-   - **`Tier-Advanced` (`--profile advanced`, default):** Full LLM-Native workflow foundation — project-local `.agents/` plugins/skills, `6/6` stdio MCP parity, `3/3` generated runtime workers, `ast-grep` (`sgconfig.yml` + `rules/`), `orca.yaml` (`1.4.281`), `zizmor`/`gitleaks`, eval harnesses, and compounding loop.
+   - **`Tier-Advanced` (`--profile advanced`, default):** Full LLM-Native workflow foundation — project-local `.agents/` plugins/skills, `6/6` stdio MCP parity, `3/3` generated runtime workers, `ast-grep` (`sgconfig.yml` + `rules/`), `orca.yaml` (`1.4.315`), `zizmor`/`gitleaks`, eval harnesses, and compounding loop.
      - *Repositories:* `noesis-atelier/td-studio`, `noesis-atelier/compounding-research`, `noesis-atelier/illustration-studio`, plus air-gapped local-only `private-research/ai-systems-lab`, `private-research/systems-design-lab`, and `Personal/studio` (alongside `noesis-atelier/.github` as org control plane).
 
 3. **Scaffold Generator Support (`scripts/scaffold_tier0_repo.py`):**

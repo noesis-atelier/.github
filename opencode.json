@@ -100,7 +100,9 @@
         "type": "local",
         "command": [
           "xerj",
-          "mcp"
+          "mcp",
+          "--no-autostart",
+          "--disable-feedback"
         ],
         "disabled": false,
         "environment": {

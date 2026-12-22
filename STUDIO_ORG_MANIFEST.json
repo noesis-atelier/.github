@@ -1,14 +1,12 @@
 {
   "schema_version": "studio.org-manifest.v1",
-  "generated_date": "2026-12-02",
+  "generated_date": "2026-12-22",
   "org_slug": "noesis-atelier",
-  "staging_repo_name": "studio-org-dot-github",
   "target_repo_name": ".github",
   "verified_ecosystem_commits": {
     "noesis": "b7361423998d6c900b5736c442ca3d7c6371cffb",
+    "sota_harness": "d319f44cb3fe2500a8cf6daa8e02fa31aae590a1",
     "native_agent_stack_dot_github": "fff892d43206a6b14fb5d9f5c2c96dada0ce7351",
-    "mac_sota_ecosystem": "1c8e358732abaf0b5740850cb434d5085b0f0d35",
-    "mac_sota_ecosystem_pr15": "4c3c74c5",
     "compounding_research": "83404715ca1e371786ef33ce8ac48eb0c55a8107",
     "compounding_research_adr": "ADR-0010",
     "week9_pixel_studio": "bd9105897ffaf23aa07eaa4261c450e7b141b425",
@@ -22,7 +20,6 @@
     "librarium_course": "cbc88d3921d3ba41ad6a2cfbb3b884c2eae54ff4",
     "nas_ops": "dcc0c4ed0d424d8e834df90d9b27e4b5b1c99e6e",
     "phoyo": "3dcf83040d78c28ade90ad4418a7f828d64a8541",
-    "agy_sota_convergence": "79942842763a9f0ced12e4bbd50dedcac01c3071",
     "ai_systems_lab": "38b4097a4def202c49d1db21a6fb97e7c3afdd3a",
     "systems_design_lab": "91731793c4c468818f9949f3693badf8b81f6cdb",
     "personal_studio": "fbb862c5616119dfdf75ec722cc66c996d63ba9e",
@@ -96,8 +93,7 @@
       "zero_trading_bleed": true,
       "zero_td_bleed": true,
       "repositories": [
-        "seathatflowsinourveins/mac-sota-ecosystem",
-        "seathatflowsinourveins/agy-sota-convergence"
+        "seathatflowsinourveins/sota-harness"
       ],
       "core_tools": [
         "CHARTER.md",
@@ -163,7 +159,7 @@
       },
       "advanced": {
         "name": "Tier-Advanced",
-        "description": "Full native-LLM plugin, project-local 6/6 stdio MCPs, 3/3 generated workers, custom skills, ast-grep, orca 1.4.281, evals, and compounding loop.",
+        "description": "Full native-LLM plugin, project-local 6/6 stdio MCPs, 3/3 generated workers, custom skills, ast-grep, orca 1.4.315, evals, and compounding loop.",
         "repositories": [
           "noesis-atelier/td-studio",
           "noesis-atelier/compounding-research",
@@ -194,8 +190,20 @@
     "ast_grep_rules": "rules/zero_self_invention.yml",
     "gitleaks_config": ".gitleaks.toml",
     "orca_config": "orca.yaml",
-    "orca_version_pin": "1.4.281",
-    "orca_version_note": "Pinned 1.4.281 aligned with mac-sota-ecosystem (local Orca.app CLI 1.4.280; v1.4.283 held per stablyai/orca#52890).",
+    "orca_version_pin": "1.4.315",
+    "orca_version_note": "Observed Mac version 1.4.315 aligned with seathatflowsinourveins/sota-harness (UPSTREAM_MANIFEST.toml).",
+    "license_exceptions": {
+      "just": {
+        "spdx": "CC0-1.0",
+        "scope": "personal_workspace_public_domain_dedication_org_scope_owner_confirm",
+        "aligned_with": "seathatflowsinourveins/sota-harness ADR-0001"
+      },
+      "xerj": {
+        "source_spdx": "Apache-2.0",
+        "scope": "prebuilt_binary_proprietary_model_crates_since_rc101_personal_workspace_org_scope_owner_confirm",
+        "aligned_with": "seathatflowsinourveins/sota-harness ADR-0006"
+      }
+    },
     "adr_catalog": "docs/adr/CATALOG.md",
     "adr_standard": "MADR 4.0",
     "retired_shims": [
@@ -236,7 +244,9 @@
           "type": "stdio",
           "command": "xerj",
           "args": [
-            "mcp"
+            "mcp",
+            "--no-autostart",
+            "--disable-feedback"
           ],
           "env": {
             "XERJ_URL": "http://127.0.0.1:9200",
@@ -257,27 +267,27 @@
     ]
   },
   "pinned_toolchain": {
-    "uv": "0.13.10",
-    "mise": "2026.11.14",
+    "uv": "0.13.14",
+    "mise": "2026.12.8",
     "just": "1.59.0",
-    "prek": "0.5.12",
-    "ruff": "0.17.6",
-    "ty": "0.0.113",
-    "ast-grep": "0.51.3",
+    "prek": "0.6.1",
+    "ruff": "0.17.7",
+    "ty": "1.4.0",
+    "ast-grep": "0.51.4",
     "gitleaks": "8.30.1",
     "zizmor": "1.33.1",
-    "trivy": "0.76.2",
+    "trivy": "0.77.0",
     "syft": "1.57.2",
     "shellcheck": "0.11.0",
-    "orca": "1.4.281",
-    "agy": "1.5.20",
-    "claude": "2.1.332",
-    "codex": "0.172.0",
+    "orca": "1.4.315",
+    "agy": "1.6.1",
+    "claude": "2.1.355",
+    "codex": "0.179.0",
     "gemini": "0.71.1",
     "opencode": "2.4.3",
     "pi": "1.7.0",
-    "codebase-memory-mcp": "0.12.1",
-    "xerj": "v1.0.0-rc.105"
+    "codebase-memory-mcp": "0.13.0",
+    "xerj": "v1.0.0-rc.107"
   },
   "reusable_workflows": [
     ".github/workflows/_tier0-python-gate.yml",
