@@ -44,3 +44,21 @@ jobs:
     with:
       zizmor-version: "1.33.1"
       trivy-version: "v0.77.0"
+      enable-zsi-guard: true
+      zsi-allowed-scripts: |
+        scripts/archive_worktree_env.sh
+        scripts/bootstrap_env.sh
+        scripts/check_upstream_drift.py
+        scripts/scaffold_tier0_repo.py
+      zsi-allowed-execs: |
+        scripts/archive_worktree_env.sh
+        scripts/bootstrap_env.sh
+        scripts/scaffold_tier0_repo.py
+      zsi-allowed-shebangs: |
+        scripts/archive_worktree_env.sh
+        scripts/bootstrap_env.sh
+        scripts/check_upstream_drift.py
+        scripts/scaffold_tier0_repo.py
+        templates/tier0-project-scaffold/scripts/archive_worktree_env.sh.tmpl
+        templates/tier0-project-scaffold/scripts/bootstrap_env.sh.tmpl
+      zsi-allowed-symlinks: "GEMINI.md"

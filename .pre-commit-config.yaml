@@ -41,6 +41,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # Local prek hooks are fast best-effort defense-in-depth (types: [text] skips binary files like
+      # probe.png and types: [executable] reads FS mode, not git index). Authoritative raw-blob `#!`
+      # and git-index 100755/120000 enforcement runs on Linux CI in _tier0-security-gate.yml.
       - id: no-new-script-files
         name: ban new script files outside tests/
         entry: "Non-test scripts are forbidden outside tests/ (use native upstream configs/CLIs)."
@@ -49,11 +52,11 @@ repos:
         files: '(?i)\.(py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$'
         exclude: '^(tests/|scripts/((archive_worktree|bootstrap)_env\.sh|(check_upstream_drift|scaffold_tier0_repo)\.py)$)'
       - id: no-new-executables
-        name: ban new executable files outside tests/
-        entry: "Executable files are forbidden outside tests/ (use native upstream configs/CLIs)."
+        name: ban new executable files (FS mode, best-effort)
+        entry: "Executable files are forbidden outside allowlisted scripts/ (use native upstream configs/CLIs)."
         language: fail
         types: [executable]
-        exclude: '^(tests/|scripts/((archive_worktree|bootstrap)_env\.sh|(check_upstream_drift|scaffold_tier0_repo)\.py)$)'
+        exclude: '^scripts/((archive_worktree|bootstrap)_env\.sh|scaffold_tier0_repo\.py)$'
       - id: no-new-script-types
         name: ban new script types outside tests/
         entry: "Script-typed files are forbidden outside tests/ (use native upstream configs/CLIs)."
@@ -61,9 +64,13 @@ repos:
         types_or: [shell, python, ruby, perl, javascript, ts]
         exclude: '^(tests/|scripts/((archive_worktree|bootstrap)_env\.sh|(check_upstream_drift|scaffold_tier0_repo)\.py)$)'
       - id: no-new-shebangs
-        name: ban new shebang files outside tests/
+        name: ban new text shebang files (best-effort; CI checks raw blobs)
         entry: '\A#!'
         language: pygrep
         args: [--multiline]
         types: [text]
-        exclude: '^(tests/|scripts/((archive_worktree|bootstrap)_env\.sh|(check_upstream_drift|scaffold_tier0_repo)\.py)$|templates/tier0-project-scaffold/scripts/(archive_worktree|bootstrap)_env\.sh\.tmpl$)'
+        exclude: '^(scripts/((archive_worktree|bootstrap)_env\.sh|(check_upstream_drift|scaffold_tier0_repo)\.py)$|templates/tier0-project-scaffold/scripts/(archive_worktree|bootstrap)_env\.sh\.tmpl$)'
+  - repo: builtin
+    hooks:
+      - id: check-shebang-scripts-are-executable
+        exclude: '^(scripts/check_upstream_drift\.py$|templates/tier0-project-scaffold/scripts/(archive_worktree|bootstrap)_env\.sh\.tmpl$)'

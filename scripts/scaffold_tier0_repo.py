@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tomllib
@@ -19,6 +20,26 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = REPO_ROOT / "STUDIO_ORG_MANIFEST.json"
 OVERLAYS_PATH = REPO_ROOT / "STARRED_DOMAIN_OVERLAYS.json"
 TEMPLATE_DIR = REPO_ROOT / "templates" / "tier0-project-scaffold"
+CONTROL_PLANE_AGENT_FILES = (
+    "code-intel-verifier.md",
+    "readonly-gatekeeper.md",
+    "tier0-architect.md",
+)
+
+
+def _validate_regular_repo_file(path: Path, root: Path) -> None:
+    """Reject '..' traversal, symlinked ancestors/leaf, and non-regular files."""
+    rel = path.relative_to(root)
+    cur = root
+    for part in rel.parts:
+        if part == "..":
+            raise ValueError(f"Unsafe '..' segment in {rel}")
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"Refusing symlink segment {part!r} in {rel}")
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError(f"Not a regular file: {rel}")
+
 
 OSI_ALLOWLIST = {
     "MIT",
@@ -90,9 +111,10 @@ test:
 check: lint fmt-check zizmor gitleaks test
 """
 
-_ZERO_SELF_INVENTION_PRECOMMIT_HOOKS = r"""  - repo: local
-    hooks:
-      - id: no-new-script-files
+_ZERO_SELF_INVENTION_PRECOMMIT_HOOKS = (
+    "      # Local prek hooks are best-effort (types:[text] skips binary; types:[executable] is FS mode).\n"
+    "      # Authoritative raw-blob `#!` and git-index 100755/120000 run in _tier0-security-gate.yml.\n"
+    r"""      - id: no-new-script-files
         name: ban new script files outside tests/
         entry: "Non-test scripts are forbidden outside tests/ (use native upstream configs/CLIs)."
         language: fail
@@ -100,11 +122,11 @@ _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS = r"""  - repo: local
         files: '(?i)\.(py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$'
         exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
       - id: no-new-executables
-        name: ban new executable files outside tests/
-        entry: "Executable files are forbidden outside tests/ (use native upstream configs/CLIs)."
+        name: ban new executable files (FS mode, best-effort)
+        entry: "Executable files forbidden outside allowlisted scripts/ (use native configs/CLIs)."
         language: fail
         types: [executable]
-        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+        exclude: '^scripts/(archive_worktree|bootstrap)_env\.sh$'
       - id: no-new-script-types
         name: ban new script types outside tests/
         entry: "Script-typed files are forbidden outside tests/ (use native upstream configs/CLIs)."
@@ -112,16 +134,20 @@ _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS = r"""  - repo: local
         types_or: [shell, python, ruby, perl, javascript, ts]
         exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
       - id: no-new-shebangs
-        name: ban new shebang files outside tests/
+        name: ban new text shebang files (best-effort; CI checks raw blobs)
         entry: '\A#!'
         language: pygrep
         args: [--multiline]
         types: [text]
-        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+        exclude: '^scripts/(archive_worktree|bootstrap)_env\.sh$'
+  - repo: builtin
+    hooks:
+      - id: check-shebang-scripts-are-executable
 """
+)
 
 _LIGHT_PRECOMMIT_TMPL = (
-    """repos:
+    r"""repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
@@ -136,12 +162,19 @@ _LIGHT_PRECOMMIT_TMPL = (
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
     hooks:
       - id: gitleaks
+  - repo: local
+    hooks:
+      - id: no-tracked-dotenv
+        name: no dotenv file other than .env.example is committed
+        entry: Dotenv files hold keys and stay out of git.
+        language: fail
+        files: (^|/)\.env(?!\.example$)
 """
     + _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS
 )
 
 _STANDARD_PRECOMMIT_TMPL = (
-    """repos:
+    r"""repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
@@ -165,6 +198,13 @@ _STANDARD_PRECOMMIT_TMPL = (
     hooks:
       - id: zizmor
         args: [--no-progress, --offline, --strict-collection, --persona=pedantic]
+  - repo: local
+    hooks:
+      - id: no-tracked-dotenv
+        name: no dotenv file other than .env.example is committed
+        entry: Dotenv files hold keys and stay out of git.
+        language: fail
+        files: (^|/)\.env(?!\.example$)
 """
     + _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS
 )
@@ -553,6 +593,8 @@ def scaffold_project(
         raise ValueError(f"Unknown profile '{profile}'. Valid profiles: {', '.join(HARNESS_PROFILES)}")
 
     output_dir = output_dir.resolve()
+    _validate_regular_repo_file(MANIFEST_PATH, REPO_ROOT)
+    _validate_regular_repo_file(OVERLAYS_PATH, REPO_ROOT)
     manifest = load_json(MANIFEST_PATH)
     overlays = load_json(OVERLAYS_PATH)
     if overlay_id not in overlays["overlays"]:
@@ -654,9 +696,10 @@ def scaffold_project(
         shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
     for shared_rel in shared_files:
         src = REPO_ROOT / shared_rel
+        _validate_regular_repo_file(src, REPO_ROOT)
         dst = output_dir / shared_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        shutil.copyfile(src, dst, follow_symlinks=False)
 
     # Symlink GEMINI.md -> AGENTS.md
     gemini_link = output_dir / "GEMINI.md"
@@ -666,8 +709,10 @@ def scaffold_project(
     if profile == "advanced":
         claude_agents_dst = output_dir / ".claude" / "agents"
         claude_agents_dst.mkdir(parents=True, exist_ok=True)
-        for agent_md in sorted((REPO_ROOT / ".claude" / "agents").glob("*.md")):
-            shutil.copy2(agent_md, claude_agents_dst / agent_md.name)
+        for agent_name in CONTROL_PLANE_AGENT_FILES:
+            agent_src = REPO_ROOT / ".claude" / "agents" / agent_name
+            _validate_regular_repo_file(agent_src, REPO_ROOT)
+            shutil.copyfile(agent_src, claude_agents_dst / agent_name, follow_symlinks=False)
         sync_runtime_workers_and_mcp(output_dir, manifest)
 
     if git_init:

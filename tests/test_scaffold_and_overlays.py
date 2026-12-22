@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -51,7 +52,24 @@ ZERO_SELF_INVENTION_HOOK_IDS = (
     "no-new-executables",
     "no-new-script-types",
     "no-new-shebangs",
+    "check-shebang-scripts-are-executable",
 )
+GIT_ENV_STRIP = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_COMMON_DIR",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+)
+
+
+def _clean_git_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if k not in GIT_ENV_STRIP}
+    if extra:
+        env.update(extra)
+    return env
 
 
 def _copy_allowlisted_files(
@@ -568,16 +586,13 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 scaffold.validate_manifest_and_repo(t_sym, profile="light", is_tier2_private=True)
 
     def test_upstream_drift_parity_and_negative_detection(self) -> None:
-        errors, targets = drift.check_parity(ROOT)
-        self.assertEqual(errors, [], f"Unexpected parity errors: {errors}")
-        self.assertGreaterEqual(len(targets), 15)
-
         with tempfile.TemporaryDirectory() as tmp:
             tmp_repo = pathlib.Path(tmp) / "repo"
             tmp_repo.mkdir()
             _copy_allowlisted_files(ROOT, tmp_repo, DRIFT_PARITY_FILES)
-            clean_errors, _ = drift.check_parity(tmp_repo)
+            clean_errors, targets = drift.check_parity(tmp_repo)
             self.assertEqual(clean_errors, [], f"Unexpected allowlist copy parity errors: {clean_errors}")
+            self.assertGreaterEqual(len(targets), 15)
             mise_path = tmp_repo / "mise.toml"
             mise_path.write_text(
                 mise_path.read_text(encoding="utf-8").replace('ruff = "0.17"', 'ruff = "0.16"'),
@@ -681,15 +696,169 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                         check=False,
                     )
                     self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
-                    subprocess.run(["git", "add", "-A"], cwd=target, check=True, capture_output=True)
+                    subprocess.run(
+                        ["git", "add", "-A"],
+                        cwd=target,
+                        env=_clean_git_env(),
+                        check=True,
+                        capture_output=True,
+                    )
                     run = subprocess.run(
                         [prek_bin, "run", *ZERO_SELF_INVENTION_HOOK_IDS, "--all-files"],
                         cwd=target,
+                        env=_clean_git_env(),
                         capture_output=True,
                         text=True,
                         check=False,
                     )
                     self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+            # Negative fixtures against scaffolded advanced repo
+            if prek_bin:
+                neg = tmp_path / "zsi-advanced"
+                # 1. Forbidden extension
+                (neg / "extra.py").write_text("x = 1\n", encoding="utf-8")
+                subprocess.run(
+                    ["git", "add", "extra.py"], cwd=neg, env=_clean_git_env(), check=True, capture_output=True
+                )
+                r_ext = subprocess.run(
+                    [prek_bin, "run", "no-new-script-files", "--all-files"],
+                    cwd=neg,
+                    env=_clean_git_env(),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_ext.returncode, 0, "Expected .py to fail no-new-script-files")
+                subprocess.run(
+                    ["git", "rm", "-f", "extra.py"],
+                    cwd=neg,
+                    env=_clean_git_env(),
+                    check=True,
+                    capture_output=True,
+                )
+                # 2. Symlink script
+                (neg / "link.sh").symlink_to("scripts/bootstrap_env.sh")
+                subprocess.run(
+                    ["git", "add", "link.sh"], cwd=neg, env=_clean_git_env(), check=True, capture_output=True
+                )
+                r_sym = subprocess.run(
+                    [prek_bin, "run", "no-new-script-files", "--all-files"],
+                    cwd=neg,
+                    env=_clean_git_env(),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_sym.returncode, 0, "Expected symlink .sh to fail no-new-script-files")
+                subprocess.run(
+                    ["git", "rm", "-f", "link.sh"],
+                    cwd=neg,
+                    env=_clean_git_env(),
+                    check=True,
+                    capture_output=True,
+                )
+                # 3. Executable bit on allowlisted __init__.py & stray binary
+                init_py = neg / "src" / "demo_advanced" / "__init__.py"
+                orig_mode = init_py.stat().st_mode
+                init_py.chmod(0o755)
+                r_exec = subprocess.run(
+                    [prek_bin, "run", "no-new-executables", "--all-files"],
+                    cwd=neg,
+                    env=_clean_git_env(),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_exec.returncode, 0, "Expected 0755 __init__.py to fail")
+                init_py.chmod(orig_mode)
+                # 4. 0644 extensionless shebang
+                sneaky = neg / "sneaky"
+                sneaky.write_text("#!/usr/bin/env sh\necho hi\n", encoding="utf-8")
+                sneaky.chmod(0o644)
+                subprocess.run(
+                    ["git", "add", "sneaky"], cwd=neg, env=_clean_git_env(), check=True, capture_output=True
+                )
+                for hook in ("no-new-shebangs", "check-shebang-scripts-are-executable"):
+                    r_sh = subprocess.run(
+                        [prek_bin, "run", hook, "--all-files"],
+                        cwd=neg,
+                        env=_clean_git_env(),
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(r_sh.returncode, 0, f"Expected 0644 #! to fail {hook}")
+
+    def test_ci_zsi_guard_catches_binary_shebang_and_per_vector_exec(self) -> None:
+        wf_text = (ROOT / ".github" / "workflows" / "_tier0-security-gate.yml").read_text(encoding="utf-8")
+        m = re.search(r"python3 - <<'PY'\n(.*?)\n          PY", wf_text, re.DOTALL)
+        self.assertIsNotNone(m, "Missing inline ZSI guard Python block in _tier0-security-gate.yml")
+        script = "\n".join(line[10:] for line in m.group(1).splitlines())
+
+        # Positive run against current repo
+        env_pos = _clean_git_env(
+            {
+                "ZSI_ALLOWED_SCRIPTS": (
+                    "scripts/archive_worktree_env.sh\n"
+                    "scripts/bootstrap_env.sh\n"
+                    "scripts/check_upstream_drift.py\n"
+                    "scripts/scaffold_tier0_repo.py\n"
+                ),
+                "ZSI_ALLOWED_EXECS": (
+                    "scripts/archive_worktree_env.sh\n"
+                    "scripts/bootstrap_env.sh\n"
+                    "scripts/scaffold_tier0_repo.py\n"
+                ),
+                "ZSI_ALLOWED_SHEBANGS": (
+                    "scripts/archive_worktree_env.sh\n"
+                    "scripts/bootstrap_env.sh\n"
+                    "scripts/check_upstream_drift.py\n"
+                    "scripts/scaffold_tier0_repo.py\n"
+                    "templates/tier0-project-scaffold/scripts/archive_worktree_env.sh.tmpl\n"
+                    "templates/tier0-project-scaffold/scripts/bootstrap_env.sh.tmpl\n"
+                ),
+                "ZSI_ALLOWED_SYMLINKS": "GEMINI.md",
+            }
+        )
+        pos = subprocess.run(
+            [sys.executable, "-c", script], cwd=ROOT, env=env_pos, capture_output=True, text=True, check=False
+        )
+        self.assertEqual(pos.returncode, 0, pos.stdout + pos.stderr)
+
+        # Negative fixture: binary probe.png starting with #!, 100755 check_upstream_drift.py, bad symlink
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp) / "neg"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, env=_clean_git_env(), check=True)
+            (repo / "probe.png").write_bytes(b"#!/bin/sh\x00\x89PNG\n")
+            (repo / "scripts").mkdir()
+            (repo / "scripts" / "check_upstream_drift.py").write_text("# drift\n", encoding="utf-8")
+            (repo / "bad-link").symlink_to("probe.png")
+            subprocess.run(
+                ["git", "add", "probe.png", "scripts/check_upstream_drift.py", "bad-link"],
+                cwd=repo,
+                env=_clean_git_env(),
+                check=True,
+            )
+            subprocess.run(
+                ["git", "update-index", "--chmod=+x", "scripts/check_upstream_drift.py"],
+                cwd=repo,
+                env=_clean_git_env(),
+                check=True,
+            )
+            neg = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=repo,
+                env=env_pos,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(neg.returncode, 0, "CI ZSI guard should reject hostile fixtures")
+            self.assertIn("probe.png", neg.stderr)
+            self.assertIn("100755", neg.stderr)
+            self.assertIn("bad-link", neg.stderr)
 
 
 if __name__ == "__main__":
