@@ -980,6 +980,27 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 sentinel.is_file(), "Target directory must not be deleted when ci.yml.tmpl absent"
             )
 
+            # Also verify a directory ending in .tmpl aborts with ValueError before --overwrite rmtree
+            (fake_tmpl / "AGENTS.md.tmpl").mkdir()
+            with (
+                mock.patch.multiple(
+                    scaffold,
+                    REPO_ROOT=fake_root,
+                    MANIFEST_PATH=fake_root / "STUDIO_ORG_MANIFEST.json",
+                    OVERLAYS_PATH=fake_root / "STARRED_DOMAIN_OVERLAYS.json",
+                    TEMPLATE_DIR=fake_tmpl,
+                ),
+                self.assertRaisesRegex(ValueError, "not a directory"),
+            ):
+                scaffold.scaffold_project(
+                    name="demo-neg",
+                    overlay_id="personal-utilities",
+                    output_dir=out_dir,
+                    profile="standard",
+                    overwrite=True,
+                )
+            self.assertTrue(sentinel.is_file(), "Target directory must not be deleted on .tmpl directory")
+
 
 if __name__ == "__main__":
     unittest.main()

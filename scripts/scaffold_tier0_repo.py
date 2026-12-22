@@ -663,7 +663,10 @@ def scaffold_project(
         dirnames.sort()
         filenames.sort()
         for dname in dirnames:
-            _validate_regular_repo_dir(dirpath / dname, TEMPLATE_DIR)
+            dpath = dirpath / dname
+            _validate_regular_repo_dir(dpath, TEMPLATE_DIR)
+            if dname.endswith(".tmpl"):
+                raise ValueError(f"Template path must be a regular file, not a directory: {dpath}")
         for fname in filenames:
             if fname.endswith(".tmpl"):
                 fpath = dirpath / fname
