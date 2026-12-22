@@ -41,6 +41,22 @@ def _validate_regular_repo_file(path: Path, root: Path) -> None:
         raise ValueError(f"Not a regular file: {rel}")
 
 
+def _validate_regular_repo_dir(path: Path, root: Path) -> None:
+    """Reject '..' traversal, symlinked ancestors/leaf, root escape, and non-directories."""
+    rel = path.relative_to(root)
+    cur = root
+    for part in rel.parts:
+        if part == "..":
+            raise ValueError(f"Unsafe '..' segment in {rel}")
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"Refusing symlink directory segment {part!r} in {rel}")
+    if not stat.S_ISDIR(path.lstat().st_mode):
+        raise ValueError(f"Not a directory: {rel}")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"Directory escapes root: {rel}")
+
+
 OSI_ALLOWLIST = {
     "MIT",
     "Apache-2.0",
@@ -606,6 +622,62 @@ def scaffold_project(
         valid = ", ".join(sorted(overlays["overlays"].keys()))
         raise ValueError(f"Unknown overlay '{overlay_id}'. Valid overlays: {valid}")
 
+    # Pre-validate all source directories & files before any destructive --overwrite removal
+    light_skip = {
+        ".github/workflows/ci.yml",
+        "UPSTREAM_SKILLS_LOCK.json",
+        "docs/adr/CATALOG.md",
+        "mise.toml",
+        "orca.yaml",
+    }
+    standard_skip = {"orca.yaml"}
+    profile_overrides: dict[str, dict[str, str]] = {
+        "light": {
+            "AGENTS.md": _LIGHT_AGENTS_TMPL,
+            "justfile": _LIGHT_JUSTFILE_TMPL,
+            ".pre-commit-config.yaml": _LIGHT_PRECOMMIT_TMPL,
+            "tests/test_foundation_smoke.py": _LIGHT_SMOKE_TEST_TMPL,
+        },
+        "standard": {
+            "justfile": _STANDARD_JUSTFILE_TMPL,
+            ".pre-commit-config.yaml": _STANDARD_PRECOMMIT_TMPL,
+            "tests/test_foundation_smoke.py": _STANDARD_SMOKE_TEST_TMPL,
+        },
+        "advanced": {},
+    }
+    skip_set = light_skip if profile == "light" else (standard_skip if profile == "standard" else set())
+    overrides = profile_overrides[profile]
+    shared_files = [".gitleaks.toml"]
+    if profile in ("standard", "advanced"):
+        shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
+
+    _validate_regular_repo_dir(TEMPLATE_DIR, REPO_ROOT)
+    tmpl_entries: list[tuple[str, str]] = []
+    for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
+        rel = tmpl_path.relative_to(TEMPLATE_DIR)
+        rel_str = rel.as_posix()[:-5]  # strip .tmpl
+        if rel_str in skip_set:
+            continue
+        if rel_str in overrides:
+            raw_tmpl = overrides[rel_str]
+        else:
+            _validate_regular_repo_file(tmpl_path, TEMPLATE_DIR)
+            raw_tmpl = tmpl_path.read_text(encoding="utf-8")
+        tmpl_entries.append((rel_str, raw_tmpl))
+
+    shared_sources: list[tuple[str, Path]] = []
+    for shared_rel in shared_files:
+        src = REPO_ROOT / shared_rel
+        _validate_regular_repo_file(src, REPO_ROOT)
+        shared_sources.append((shared_rel, src))
+
+    agent_sources: list[tuple[str, Path]] = []
+    if profile == "advanced":
+        for agent_name in CONTROL_PLANE_AGENT_FILES:
+            agent_src = REPO_ROOT / ".claude" / "agents" / agent_name
+            _validate_regular_repo_file(agent_src, REPO_ROOT)
+            agent_sources.append((agent_name, agent_src))
+
     if output_dir.exists() and any(output_dir.iterdir()):
         if not overwrite:
             raise FileExistsError(f"Target directory already exists and is non-empty: {output_dir}")
@@ -652,60 +724,21 @@ def scaffold_project(
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Render templates/tier0-project-scaffold/**/*.tmpl (profile-filtered)
-    light_skip = {
-        ".github/workflows/ci.yml",
-        "UPSTREAM_SKILLS_LOCK.json",
-        "docs/adr/CATALOG.md",
-        "mise.toml",
-        "orca.yaml",
-    }
-    standard_skip = {"orca.yaml"}
-    profile_overrides: dict[str, dict[str, str]] = {
-        "light": {
-            "AGENTS.md": _LIGHT_AGENTS_TMPL,
-            "justfile": _LIGHT_JUSTFILE_TMPL,
-            ".pre-commit-config.yaml": _LIGHT_PRECOMMIT_TMPL,
-            "tests/test_foundation_smoke.py": _LIGHT_SMOKE_TEST_TMPL,
-        },
-        "standard": {
-            "justfile": _STANDARD_JUSTFILE_TMPL,
-            ".pre-commit-config.yaml": _STANDARD_PRECOMMIT_TMPL,
-            "tests/test_foundation_smoke.py": _STANDARD_SMOKE_TEST_TMPL,
-        },
-        "advanced": {},
-    }
-    skip_set = light_skip if profile == "light" else (standard_skip if profile == "standard" else set())
-    overrides = profile_overrides[profile]
-
-    for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
-        rel = tmpl_path.relative_to(TEMPLATE_DIR)
-        rel_str = rel.as_posix()[:-5]  # strip .tmpl
-        if rel_str in skip_set:
-            continue
+    # Render pre-validated templates/tier0-project-scaffold/**/*.tmpl (profile-filtered)
+    for rel_str, raw_tmpl in tmpl_entries:
         dest = (
             output_dir / "src" / pkg_name / "__init__.py"
             if rel_str == "src/__init__.py"
             else output_dir / rel_str
         )
         dest.parent.mkdir(parents=True, exist_ok=True)
-        if rel_str in overrides:
-            raw_tmpl = overrides[rel_str]
-        else:
-            _validate_regular_repo_file(tmpl_path, TEMPLATE_DIR)
-            raw_tmpl = tmpl_path.read_text(encoding="utf-8")
         rendered = _render_template(raw_tmpl, replacements)
         dest.write_text(rendered, encoding="utf-8")
         if dest.suffix == ".sh":
             os.chmod(dest, 0o755)
 
-    # Copy profile-appropriate shared Tier-0 policy files & worker configs
-    shared_files = [".gitleaks.toml"]
-    if profile in ("standard", "advanced"):
-        shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
-    for shared_rel in shared_files:
-        src = REPO_ROOT / shared_rel
-        _validate_regular_repo_file(src, REPO_ROOT)
+    # Copy pre-validated shared Tier-0 policy files & worker configs
+    for shared_rel, src in shared_sources:
         dst = output_dir / shared_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst, follow_symlinks=False)
@@ -718,9 +751,7 @@ def scaffold_project(
     if profile == "advanced":
         claude_agents_dst = output_dir / ".claude" / "agents"
         claude_agents_dst.mkdir(parents=True, exist_ok=True)
-        for agent_name in CONTROL_PLANE_AGENT_FILES:
-            agent_src = REPO_ROOT / ".claude" / "agents" / agent_name
-            _validate_regular_repo_file(agent_src, REPO_ROOT)
+        for agent_name, agent_src in agent_sources:
             shutil.copyfile(agent_src, claude_agents_dst / agent_name, follow_symlinks=False)
         sync_runtime_workers_and_mcp(output_dir, manifest)
 
@@ -773,7 +804,9 @@ def validate_manifest_and_repo(
     assert len(agents_text) <= max_chars, f"AGENTS.md exceeds {max_chars}c strict budget: {len(agents_text)}"
     if t0_rule.get("agents_md_forbid_html_comments", True):
         assert "<!--" not in agents_text, "AGENTS.md contains forbidden HTML comment (<!--)"
-    assert (repo_dir / "CLAUDE.md").read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
+    claude_md = repo_dir / "CLAUDE.md"
+    _validate_regular_repo_file(claude_md, repo_dir)
+    assert claude_md.read_text(encoding="utf-8").lstrip().startswith("@AGENTS.md")
     assert (repo_dir / "GEMINI.md").exists()
     assert (repo_dir / "UPSTREAM.md").is_file()
     assert (repo_dir / "upstream-map.toml").is_file()
@@ -810,9 +843,14 @@ def validate_manifest_and_repo(
 
     if profile == "advanced":
         for mcp_cfg in manifest["tier0_foundation_rule"]["mcp_parity"]["configs"]:
-            assert (repo_dir / mcp_cfg).is_file(), f"Missing MCP config: {mcp_cfg}"
-        codex_toml = tomllib.loads((repo_dir / ".codex" / "config.toml").read_text(encoding="utf-8"))
-        opencode_raw = (repo_dir / "opencode.json").read_text(encoding="utf-8")
+            mcp_path = repo_dir / mcp_cfg
+            _validate_regular_repo_file(mcp_path, repo_dir)
+        codex_cfg = repo_dir / ".codex" / "config.toml"
+        opencode_cfg = repo_dir / "opencode.json"
+        _validate_regular_repo_file(codex_cfg, repo_dir)
+        _validate_regular_repo_file(opencode_cfg, repo_dir)
+        codex_toml = tomllib.loads(codex_cfg.read_text(encoding="utf-8"))
+        opencode_raw = opencode_cfg.read_text(encoding="utf-8")
         for retired in ("oh-my-pi", "qmd", "dsh"):
             assert retired not in opencode_raw.lower(), f"Retired {retired} provider found in opencode.json"
         opencode_json = json.loads(opencode_raw)
@@ -820,8 +858,18 @@ def validate_manifest_and_repo(
         assert set(codex_toml.get("mcp_servers", {}).keys()) == expected_servers
         assert set(opencode_json.get("mcp", {}).get("servers", {}).keys()) == expected_servers
 
-        claude_roles = {p.stem for p in (repo_dir / ".claude" / "agents").glob("*.md")}
-        codex_roles = {p.stem for p in (repo_dir / ".codex" / "agents").glob("*.toml")}
+        claude_agents_dir = repo_dir / ".claude" / "agents"
+        codex_agents_dir = repo_dir / ".codex" / "agents"
+        _validate_regular_repo_dir(claude_agents_dir, repo_dir)
+        _validate_regular_repo_dir(codex_agents_dir, repo_dir)
+        claude_agent_paths = sorted(claude_agents_dir.glob("*.md"))
+        codex_agent_paths = sorted(codex_agents_dir.glob("*.toml"))
+        for p in claude_agent_paths:
+            _validate_regular_repo_file(p, repo_dir)
+        for p in codex_agent_paths:
+            _validate_regular_repo_file(p, repo_dir)
+        claude_roles = {p.stem for p in claude_agent_paths}
+        codex_roles = {p.stem for p in codex_agent_paths}
         oc_roles = set(opencode_json.get("agents", {}).keys())
         assert claude_roles == codex_roles == oc_roles
 

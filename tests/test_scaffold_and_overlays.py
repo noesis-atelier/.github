@@ -106,6 +106,11 @@ def _resolve_tool(name: str) -> str | None:
     return shutil.which(name)
 
 
+def _read_regular_text(path: pathlib.Path, root: pathlib.Path) -> str:
+    scaffold._validate_regular_repo_file(path, root)
+    return path.read_text(encoding="utf-8")
+
+
 class TestStudioOrgControlPlane(unittest.TestCase):
     def test_starred_overlays_spdx_firewall(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -299,15 +304,16 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 / "ADR-0002-two-ecosystem-isolation-and-proportional-harness-profiles.md"
             ).is_file()
         )
-        self.assertIn("ADR-0002", (ROOT / "docs" / "adr" / "CATALOG.md").read_text(encoding="utf-8"))
+        self.assertIn("ADR-0002", _read_regular_text(ROOT / "docs" / "adr" / "CATALOG.md", ROOT))
         self.assertFalse((ROOT / ".omp").exists())
-        oc_raw = (ROOT / "opencode.json").read_text(encoding="utf-8").lower()
+        oc_raw = _read_regular_text(ROOT / "opencode.json", ROOT).lower()
         for retired in ("oh-my-pi", "qmd", "dsh"):
             self.assertNotIn(retired, oc_raw)
         scaffold.validate_manifest_and_repo(ROOT)
 
     def test_workflows_sha_pinned_and_hardened(self) -> None:
         wf_dir = ROOT / ".github" / "workflows"
+        scaffold._validate_regular_repo_dir(wf_dir, ROOT)
         expected = {
             "_tier0-python-gate.yml",
             "_tier0-web-creative-gate.yml",
@@ -317,7 +323,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         }
         self.assertEqual({p.name for p in wf_dir.glob("*.yml")}, expected)
         for wf in sorted(wf_dir.glob("*.yml")):
-            text = wf.read_text(encoding="utf-8")
+            text = _read_regular_text(wf, ROOT)
             self.assertIn("permissions: {}", text, f"Missing top-level permissions: {{}} in {wf.name}")
             if wf.name.startswith("_tier0-") or wf.name == "weekly-upstream-drift.yml":
                 self.assertIn("workflow_call:" if wf.name.startswith("_tier0-") else "schedule:", text)
@@ -359,14 +365,14 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 self.assertTrue((target / "rules" / "zero_self_invention.yml").is_file())
                 self.assertTrue((target / ".gitleaks.toml").is_file())
                 self.assertTrue((target / "orca.yaml").is_file())
-                self.assertIn("1.4.315", (target / "orca.yaml").read_text(encoding="utf-8"))
+                self.assertIn("1.4.315", _read_regular_text(target / "orca.yaml", target))
                 self.assertTrue((target / "docs" / "adr" / "CATALOG.md").is_file())
-                ci_text = (target / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+                ci_text = _read_regular_text(target / ".github" / "workflows" / "ci.yml", target)
                 self.assertIn("aquasecurity/trivy-action@", ci_text)
                 self.assertIn("AGENTS.md", ci_text)
-                tomllib.loads((target / "upstream-map.toml").read_text(encoding="utf-8"))
-                tomllib.loads((target / "mise.toml").read_text(encoding="utf-8"))
-                json.loads((target / "UPSTREAM_SKILLS_LOCK.json").read_text(encoding="utf-8"))
+                tomllib.loads(_read_regular_text(target / "upstream-map.toml", target))
+                tomllib.loads(_read_regular_text(target / "mise.toml", target))
+                json.loads(_read_regular_text(target / "UPSTREAM_SKILLS_LOCK.json", target))
 
                 # Run generated smoke unittest
                 res_test = subprocess.run(
@@ -692,7 +698,7 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                     profile=profile,
                     git_init=True,
                 )
-                precommit_cfg = (target / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+                precommit_cfg = _read_regular_text(target / ".pre-commit-config.yaml", target)
                 for hook_id in ZERO_SELF_INVENTION_HOOK_IDS:
                     self.assertIn(f"id: {hook_id}", precommit_cfg, f"Missing {hook_id} in {profile}")
                 self.assertNotIn("{{PKG_NAME}}", precommit_cfg)
@@ -800,19 +806,34 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                     self.assertNotEqual(r_sh.returncode, 0, f"Expected 0644 #! to fail {hook}")
 
     def test_ci_zsi_guard_catches_binary_shebang_and_per_vector_exec(self) -> None:
-        wf_text = (ROOT / ".github" / "workflows" / "_tier0-security-gate.yml").read_text(encoding="utf-8")
+        wf_text = _read_regular_text(ROOT / ".github" / "workflows" / "_tier0-security-gate.yml", ROOT)
         self.assertIn("python3 -I - <<'PY'", wf_text)
         m = re.search(r"python3 -I - <<'PY'\n(.*?)\n          PY", wf_text, re.DOTALL)
         self.assertIsNotNone(m, "Missing inline python3 -I ZSI guard block in _tier0-security-gate.yml")
         script = "\n".join(line[10:] for line in m.group(1).splitlines())
 
-        # Verify scaffold template also enables python3 -I ZSI guard
-        tmpl_text = (
-            ROOT / "templates" / "tier0-project-scaffold" / ".github" / "workflows" / "ci.yml.tmpl"
-        ).read_text(encoding="utf-8")
-        self.assertIn('ENABLE_ZSI_GUARD: "true"', tmpl_text)
-        self.assertIn("python3 -I - <<'PY'", tmpl_text)
-        self.assertIn("src/{{PKG_NAME}}/__init__.py", tmpl_text)
+        # Verify scaffold template isolates ZSI guard in its own read-only job before/outside repo Python
+        tmpl_text = _read_regular_text(
+            ROOT / "templates" / "tier0-project-scaffold" / ".github" / "workflows" / "ci.yml.tmpl",
+            ROOT,
+        )
+        zsi_job_match = re.search(
+            r"\n  zero-self-invention-guard:\n(.*?)\n  quality-and-security-gate:",
+            tmpl_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(
+            zsi_job_match,
+            "ci.yml.tmpl must run zero-self-invention-guard separately from quality-and-security-gate",
+        )
+        zsi_job_text = zsi_job_match.group(1)
+        self.assertIn("permissions:\n      contents: read", zsi_job_text)
+        self.assertIn('ENABLE_ZSI_GUARD: "true"', zsi_job_text)
+        self.assertIn("python3 -I - <<'PY'", zsi_job_text)
+        self.assertIn("src/{{PKG_NAME}}/__init__.py", zsi_job_text)
+        self.assertNotIn("uvx ", zsi_job_text)
+        self.assertNotIn("unittest", zsi_job_text)
+        self.assertNotIn("setup-python", zsi_job_text)
 
         # Positive run against current repo (isolated mode -I prevents stdlib shadowing)
         env_pos = _clean_git_env(

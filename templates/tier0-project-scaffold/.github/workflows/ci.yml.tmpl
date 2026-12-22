@@ -14,6 +14,105 @@ concurrency:
 permissions: {}
 
 jobs:
+  zero-self-invention-guard:
+    name: Zero-Self-Invention Guard (git index & raw blobs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enforce per-vector zero-self-invention lock via git ls-files -s -z
+        env:
+          ENABLE_ZSI_GUARD: "true"
+          ZSI_ALLOWED_SCRIPTS: |
+            scripts/archive_worktree_env.sh
+            scripts/bootstrap_env.sh
+            src/{{PKG_NAME}}/__init__.py
+          ZSI_ALLOWED_EXECS: |
+            scripts/archive_worktree_env.sh
+            scripts/bootstrap_env.sh
+          ZSI_ALLOWED_SHEBANGS: |
+            scripts/archive_worktree_env.sh
+            scripts/bootstrap_env.sh
+          ZSI_ALLOWED_SYMLINKS: "GEMINI.md"
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import os, re, subprocess, sys
+
+          if os.environ.get("ENABLE_ZSI_GUARD") != "true":
+              raise SystemExit("ENABLE_ZSI_GUARD must be 'true'")
+
+          SCRIPT_EXT_RE = re.compile(r"\.(?:py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$", re.IGNORECASE)
+          SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
+
+          def parse_allowlist(env_name: str) -> set[str]:
+              out: set[str] = set()
+              for raw in os.environ.get(env_name, "").splitlines():
+                  item = raw.strip()
+                  if not item:
+                      continue
+                  parts = item.split("/")
+                  if not SAFE_PATH_RE.fullmatch(item) or any(p in {".", ".."} for p in parts):
+                      raise SystemExit(f"Invalid literal allowlist entry in {env_name}: {item!r}")
+                  out.add(item)
+              return out
+
+          allowed_scripts = parse_allowlist("ZSI_ALLOWED_SCRIPTS")
+          allowed_execs = parse_allowlist("ZSI_ALLOWED_EXECS")
+          allowed_shebangs = parse_allowlist("ZSI_ALLOWED_SHEBANGS")
+          allowed_symlinks = parse_allowlist("ZSI_ALLOWED_SYMLINKS")
+
+          raw = subprocess.check_output(["git", "ls-files", "-s", "-z"])
+          failures: list[str] = []
+          for entry in raw.split(b"\0"):
+              if not entry:
+                  continue
+              meta, path_b = entry.split(b"\t", 1)
+              mode_b, oid_b, stage_b = meta.split(b" ")
+              mode, oid, stage = mode_b.decode(), oid_b.decode(), stage_b.decode()
+              if stage != "0":
+                  failures.append(f"unmerged index entry (stage={stage}): {path_b!r}")
+                  continue
+              if any(b < 0x20 or b == 0x7F for b in path_b):
+                  failures.append(f"control character in tracked path: {path_b!r}")
+                  continue
+              path = path_b.decode("utf-8", errors="surrogateescape")
+              if mode == "160000":
+                  continue
+              if mode == "120000":
+                  if path not in allowed_symlinks:
+                      failures.append(f"forbidden symlink (120000): {path}")
+                  elif path == "GEMINI.md":
+                      target_b = subprocess.check_output(["git", "cat-file", "-p", oid])
+                      if target_b != b"AGENTS.md":
+                          failures.append(f"invalid GEMINI.md symlink target: {target_b!r} (expected b'AGENTS.md')")
+                  continue
+              if SCRIPT_EXT_RE.search(path) and not path.startswith("tests/") and path not in allowed_scripts:
+                  failures.append(f"forbidden script extension: {path}")
+              if mode == "100755" and path not in allowed_execs:
+                  failures.append(f"forbidden executable bit (100755): {path}")
+              head = subprocess.check_output(["git", "cat-file", "-p", oid])[:2]
+              if head == b"#!" and path not in allowed_shebangs:
+                  failures.append(f"forbidden raw-blob shebang (#!): {path}")
+
+          if failures:
+              for f in failures:
+                  print(f"[ZSI FAIL] {f}", file=sys.stderr)
+              raise SystemExit(1)
+          print("ZSI_GUARD_OK=1")
+          PY
+
   quality-and-security-gate:
     name: Quality, AST, AAIF, Secret & Unit Gate
     runs-on: ubuntu-24.04
@@ -109,85 +208,3 @@ jobs:
           advanced-security: "false"
           strict-collection: "true"
           version: "1.33.1"
-
-      - name: Zero-Self-Invention Guard (git index & raw blobs)
-        env:
-          ENABLE_ZSI_GUARD: "true"
-          ZSI_ALLOWED_SCRIPTS: |
-            scripts/archive_worktree_env.sh
-            scripts/bootstrap_env.sh
-            src/{{PKG_NAME}}/__init__.py
-          ZSI_ALLOWED_EXECS: |
-            scripts/archive_worktree_env.sh
-            scripts/bootstrap_env.sh
-          ZSI_ALLOWED_SHEBANGS: |
-            scripts/archive_worktree_env.sh
-            scripts/bootstrap_env.sh
-          ZSI_ALLOWED_SYMLINKS: "GEMINI.md"
-        run: |
-          set -euo pipefail
-          python3 -I - <<'PY'
-          import os, re, subprocess, sys
-
-          if os.environ.get("ENABLE_ZSI_GUARD") != "true":
-              raise SystemExit("ENABLE_ZSI_GUARD must be 'true'")
-
-          SCRIPT_EXT_RE = re.compile(r"\.(?:py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$", re.IGNORECASE)
-          SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
-
-          def parse_allowlist(env_name: str) -> set[str]:
-              out: set[str] = set()
-              for raw in os.environ.get(env_name, "").splitlines():
-                  item = raw.strip()
-                  if not item:
-                      continue
-                  parts = item.split("/")
-                  if not SAFE_PATH_RE.fullmatch(item) or any(p in {".", ".."} for p in parts):
-                      raise SystemExit(f"Invalid literal allowlist entry in {env_name}: {item!r}")
-                  out.add(item)
-              return out
-
-          allowed_scripts = parse_allowlist("ZSI_ALLOWED_SCRIPTS")
-          allowed_execs = parse_allowlist("ZSI_ALLOWED_EXECS")
-          allowed_shebangs = parse_allowlist("ZSI_ALLOWED_SHEBANGS")
-          allowed_symlinks = parse_allowlist("ZSI_ALLOWED_SYMLINKS")
-
-          raw = subprocess.check_output(["git", "ls-files", "-s", "-z"])
-          failures: list[str] = []
-          for entry in raw.split(b"\0"):
-              if not entry:
-                  continue
-              meta, path_b = entry.split(b"\t", 1)
-              mode_b, oid_b, stage_b = meta.split(b" ")
-              mode, oid, stage = mode_b.decode(), oid_b.decode(), stage_b.decode()
-              if stage != "0":
-                  failures.append(f"unmerged index entry (stage={stage}): {path_b!r}")
-                  continue
-              if any(b < 0x20 or b == 0x7F for b in path_b):
-                  failures.append(f"control character in tracked path: {path_b!r}")
-                  continue
-              path = path_b.decode("utf-8", errors="surrogateescape")
-              if mode == "160000":
-                  continue
-              if mode == "120000":
-                  if path not in allowed_symlinks:
-                      failures.append(f"forbidden symlink (120000): {path}")
-                  elif path == "GEMINI.md":
-                      target_b = subprocess.check_output(["git", "cat-file", "-p", oid])
-                      if target_b != b"AGENTS.md":
-                          failures.append(f"invalid GEMINI.md symlink target: {target_b!r} (expected b'AGENTS.md')")
-                  continue
-              if SCRIPT_EXT_RE.search(path) and not path.startswith("tests/") and path not in allowed_scripts:
-                  failures.append(f"forbidden script extension: {path}")
-              if mode == "100755" and path not in allowed_execs:
-                  failures.append(f"forbidden executable bit (100755): {path}")
-              head = subprocess.check_output(["git", "cat-file", "-p", oid])[:2]
-              if head == b"#!" and path not in allowed_shebangs:
-                  failures.append(f"forbidden raw-blob shebang (#!): {path}")
-
-          if failures:
-              for f in failures:
-                  print(f"[ZSI FAIL] {f}", file=sys.stderr)
-              raise SystemExit(1)
-          print("ZSI_GUARD_OK=1")
-          PY
