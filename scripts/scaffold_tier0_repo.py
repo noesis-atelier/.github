@@ -90,7 +90,38 @@ test:
 check: lint fmt-check zizmor gitleaks test
 """
 
-_LIGHT_PRECOMMIT_TMPL = """repos:
+_ZERO_SELF_INVENTION_PRECOMMIT_HOOKS = r"""  - repo: local
+    hooks:
+      - id: no-new-script-files
+        name: ban new script files outside tests/
+        entry: "Non-test scripts are forbidden outside tests/ (use native upstream configs/CLIs)."
+        language: fail
+        types: []
+        files: '(?i)\.(py|sh|bash|zsh|js|mjs|cjs|ts|rb|pl)$'
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+      - id: no-new-executables
+        name: ban new executable files outside tests/
+        entry: "Executable files are forbidden outside tests/ (use native upstream configs/CLIs)."
+        language: fail
+        types: [executable]
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+      - id: no-new-script-types
+        name: ban new script types outside tests/
+        entry: "Script-typed files are forbidden outside tests/ (use native upstream configs/CLIs)."
+        language: fail
+        types_or: [shell, python, ruby, perl, javascript, ts]
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+      - id: no-new-shebangs
+        name: ban new shebang files outside tests/
+        entry: '\A#!'
+        language: pygrep
+        args: [--multiline]
+        types: [text]
+        exclude: '^(tests/|scripts/(archive_worktree|bootstrap)_env\.sh$|src/{{PKG_NAME}}/__init__\.py$)'
+"""
+
+_LIGHT_PRECOMMIT_TMPL = (
+    """repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
@@ -106,8 +137,11 @@ _LIGHT_PRECOMMIT_TMPL = """repos:
     hooks:
       - id: gitleaks
 """
+    + _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS
+)
 
-_STANDARD_PRECOMMIT_TMPL = """repos:
+_STANDARD_PRECOMMIT_TMPL = (
+    """repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
@@ -132,6 +166,8 @@ _STANDARD_PRECOMMIT_TMPL = """repos:
       - id: zizmor
         args: [--no-progress, --offline, --strict-collection, --persona=pedantic]
 """
+    + _ZERO_SELF_INVENTION_PRECOMMIT_HOOKS
+)
 
 _LIGHT_SMOKE_TEST_TMPL = '''"""Smoke tests verifying Tier-Light LLM-Native scaffold invariants."""
 
@@ -551,8 +587,10 @@ def scaffold_project(
         for w in winners
     )
 
+    pkg_name = _slug_to_ident(name)
     replacements = {
         "PROJECT_NAME": name,
+        "PKG_NAME": pkg_name,
         "OVERLAY_ID": overlay_id,
         "OVERLAY_TITLE": overlay["title"],
         "PYTHON_VERSION": python_ver,
@@ -593,7 +631,6 @@ def scaffold_project(
     skip_set = light_skip if profile == "light" else (standard_skip if profile == "standard" else set())
     overrides = profile_overrides[profile]
 
-    pkg_name = _slug_to_ident(name)
     for tmpl_path in sorted(TEMPLATE_DIR.rglob("*.tmpl")):
         rel = tmpl_path.relative_to(TEMPLATE_DIR)
         rel_str = rel.as_posix()[:-5]  # strip .tmpl

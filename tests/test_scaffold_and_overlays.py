@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,55 @@ OVERLAY_IDS = [
     "compounding-research",
     "personal-utilities",
 ]
+CLAUDE_AGENT_FILES = (
+    "code-intel-verifier.md",
+    "readonly-gatekeeper.md",
+    "tier0-architect.md",
+)
+DRIFT_PARITY_FILES = (
+    "STUDIO_ORG_MANIFEST.json",
+    "STARRED_DOMAIN_OVERLAYS.json",
+    "upstream-map.toml",
+    "UPSTREAM.md",
+    "mise.toml",
+    "pyproject.toml",
+    ".pre-commit-config.yaml",
+    "templates/tier0-project-scaffold/.github/workflows/ci.yml.tmpl",
+    ".github/workflows/ci.yml",
+    ".github/workflows/_tier0-python-gate.yml",
+    ".github/workflows/_tier0-web-creative-gate.yml",
+    ".github/workflows/_tier0-security-gate.yml",
+    ".github/workflows/weekly-upstream-drift.yml",
+)
+ZERO_SELF_INVENTION_HOOK_IDS = (
+    "no-new-script-files",
+    "no-new-executables",
+    "no-new-script-types",
+    "no-new-shebangs",
+)
+
+
+def _copy_allowlisted_files(
+    src_root: pathlib.Path,
+    dst_root: pathlib.Path,
+    rel_paths: tuple[str, ...] | list[str],
+) -> None:
+    """Copy explicit allowlisted regular files, rejecting '..' and symlinked files or ancestors."""
+    for rel in rel_paths:
+        rel_path = pathlib.PurePosixPath(rel)
+        if rel_path.is_absolute() or ".." in rel_path.parts or not rel_path.parts:
+            raise ValueError(f"Unsafe allowlist path: {rel!r}")
+        cur = src_root
+        for part in rel_path.parts:
+            cur = cur / part
+            if cur.is_symlink():
+                raise ValueError(f"Refusing symlink segment {part!r} in {rel!r}")
+        src = src_root / rel
+        if not stat.S_ISREG(src.lstat().st_mode):
+            raise ValueError(f"Not a regular file: {rel!r}")
+        dst = dst_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst, follow_symlinks=False)
 
 
 def _resolve_tool(name: str) -> str | None:
@@ -524,11 +574,10 @@ class TestStudioOrgControlPlane(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_repo = pathlib.Path(tmp) / "repo"
-            shutil.copytree(
-                ROOT,
-                tmp_repo,
-                ignore=shutil.ignore_patterns(".git", "__pycache__", ".ruff_cache", ".pytest_cache"),
-            )
+            tmp_repo.mkdir()
+            _copy_allowlisted_files(ROOT, tmp_repo, DRIFT_PARITY_FILES)
+            clean_errors, _ = drift.check_parity(tmp_repo)
+            self.assertEqual(clean_errors, [], f"Unexpected allowlist copy parity errors: {clean_errors}")
             mise_path = tmp_repo / "mise.toml"
             mise_path.write_text(
                 mise_path.read_text(encoding="utf-8").replace('ruff = "0.17"', 'ruff = "0.16"'),
@@ -557,9 +606,9 @@ class TestStudioOrgControlPlane(unittest.TestCase):
         self.assertEqual(hits, [], f"Private Tailscale literals found: {hits}")
 
     def test_sync_workers_is_byte_idempotent_with_control_plane(self) -> None:
-        manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
-        claude_agent_rels = [
-            f".claude/agents/{p.name}" for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))
+        claude_agent_rels = [f".claude/agents/{name}" for name in CLAUDE_AGENT_FILES]
+        codex_agent_rels = [
+            f".codex/agents/{pathlib.PurePosixPath(name).stem}.toml" for name in CLAUDE_AGENT_FILES
         ]
         checked_rels = [
             ".mcp.json",
@@ -568,20 +617,14 @@ class TestStudioOrgControlPlane(unittest.TestCase):
             ".codex/config.toml",
             ".gemini/settings.json",
             "opencode.json",
-            *[f".codex/agents/{p.stem}.toml" for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))],
+            *codex_agent_rels,
         ]
-        allowlist = [*claude_agent_rels, *checked_rels]
+        allowlist = ["STUDIO_ORG_MANIFEST.json", *claude_agent_rels, *checked_rels]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_repo = pathlib.Path(tmp) / "repo"
             tmp_repo.mkdir()
-            for rel in allowlist:
-                src = ROOT / rel
-                self.assertFalse(src.is_symlink(), f"Refusing symlink in allowlist: {rel}")
-                self.assertTrue(src.is_file(), f"Missing allowlisted file: {rel}")
-                self.assertTrue(src.resolve().is_relative_to(ROOT.resolve()), f"Escapes repo root: {rel}")
-                dst = tmp_repo / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(src, dst, follow_symlinks=False)
+            _copy_allowlisted_files(ROOT, tmp_repo, allowlist)
+            manifest = scaffold.load_json(tmp_repo / "STUDIO_ORG_MANIFEST.json")
             before = {rel: (tmp_repo / rel).read_text(encoding="utf-8") for rel in checked_rels}
             scaffold.sync_runtime_workers_and_mcp(tmp_repo, manifest)
             for rel in checked_rels:
@@ -591,6 +634,62 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                     before[rel],
                     f"sync_runtime_workers_and_mcp drifted from committed {rel}",
                 )
+
+    def test_copy_allowlisted_files_rejects_symlinks_and_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            src = base / "src"
+            dst = base / "dst"
+            src.mkdir()
+            dst.mkdir()
+            real_dir = src / "real"
+            real_dir.mkdir()
+            (real_dir / "file.txt").write_text("ok\n", encoding="utf-8")
+            (src / "leaf-link.txt").symlink_to(real_dir / "file.txt")
+            (src / "dir-link").symlink_to(real_dir)
+
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                _copy_allowlisted_files(src, dst, ["leaf-link.txt"])
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                _copy_allowlisted_files(src, dst, ["dir-link/file.txt"])
+            with self.assertRaisesRegex(ValueError, "Unsafe"):
+                _copy_allowlisted_files(src, dst, ["../escape.txt"])
+
+    def test_scaffold_precommit_zero_self_invention_hooks(self) -> None:
+        prek_bin = _resolve_tool("prek")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            for profile in ("light", "standard", "advanced"):
+                target = tmp_path / f"zsi-{profile}"
+                scaffold.scaffold_project(
+                    name=f"demo-{profile}",
+                    overlay_id="personal-utilities",
+                    output_dir=target,
+                    profile=profile,
+                    git_init=True,
+                )
+                precommit_cfg = (target / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+                for hook_id in ZERO_SELF_INVENTION_HOOK_IDS:
+                    self.assertIn(f"id: {hook_id}", precommit_cfg, f"Missing {hook_id} in {profile}")
+                self.assertNotIn("{{PKG_NAME}}", precommit_cfg)
+                if prek_bin:
+                    val = subprocess.run(
+                        [prek_bin, "validate-config", ".pre-commit-config.yaml"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+                    subprocess.run(["git", "add", "-A"], cwd=target, check=True, capture_output=True)
+                    run = subprocess.run(
+                        [prek_bin, "run", *ZERO_SELF_INVENTION_HOOK_IDS, "--all-files"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
 
 if __name__ == "__main__":
