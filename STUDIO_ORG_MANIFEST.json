@@ -195,8 +195,13 @@
     "license_exceptions": {
       "just": {
         "spdx": "CC0-1.0",
-        "scope": "personal_workspace_public_domain_dedication",
+        "scope": "personal_workspace_public_domain_dedication_org_scope_owner_confirm",
         "aligned_with": "seathatflowsinourveins/sota-harness ADR-0001"
+      },
+      "xerj": {
+        "source_spdx": "Apache-2.0",
+        "scope": "prebuilt_binary_proprietary_model_crates_since_rc101_personal_workspace_org_scope_owner_confirm",
+        "aligned_with": "seathatflowsinourveins/sota-harness ADR-0006"
       }
     },
     "adr_catalog": "docs/adr/CATALOG.md",

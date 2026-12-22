@@ -4,7 +4,7 @@ Canonical AAIF SSOT for `{{PROJECT_NAME}}` across 7 active runtimes (Antigravity
 
 ## 1. Rules
 - **Overlay & Boundary (`ADR-0001`):** `{{OVERLAY_ID}}` — {{OVERLAY_TITLE}}. Private/domain work gates locally (`0` private CI burn); public CI uses 40-char SHA-pinned workflows from `{{ORG_SLUG}}/.github`.
-- **SPDX OSI Firewall:** Depend only on OSI-approved pins in `UPSTREAM.md` and `upstream-map.toml` (`BSL*`/`ELv2`/`NOASSERTION`/`CC0-1.0` rejected).
+- **SPDX OSI Firewall:** Depend only on OSI-approved pins in `UPSTREAM.md` and `upstream-map.toml` (bounded exceptions, org scope pending owner confirm: `just` `CC0-1.0` ADR-0001, `xerj` prebuilt binary ADR-0006).
 - **Agent & MCP Parity:** `AGENTS.md` (`<= 45L / <= 1,600c / 0 HTML comments`); `3/3` workers generated from `.claude/agents/*.md`; `6/6` stdio MCP (`{{MCP_LIST}}`); zero `.omp`/`.omc`/`.codex/hooks.json`/`.claude/{CLAUDE.md,rules}`.
 
 ## 2. Commands

@@ -414,6 +414,16 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                         check=False,
                     )
                     self.assertEqual(res_zm.returncode, 0, res_zm.stdout + res_zm.stderr)
+                ast_bin = _resolve_tool("ast-grep")
+                if profile in ("standard", "advanced") and ast_bin:
+                    res_ast = subprocess.run(
+                        [ast_bin, "scan", "--config", "sgconfig.yml"],
+                        cwd=target,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res_ast.returncode, 0, res_ast.stdout + res_ast.stderr)
 
     def test_validate_manifest_rejects_strict_agents_budget_violations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -545,6 +555,34 @@ class TestStudioOrgControlPlane(unittest.TestCase):
                 if tailscale_re.search(line):
                     hits.append(f"{rel}:{idx}: {line.strip()}")
         self.assertEqual(hits, [], f"Private Tailscale literals found: {hits}")
+
+    def test_sync_workers_is_byte_idempotent_with_control_plane(self) -> None:
+        manifest = scaffold.load_json(ROOT / "STUDIO_ORG_MANIFEST.json")
+        checked_rels = [
+            ".mcp.json",
+            ".pi/mcp.json",
+            ".claude/settings.json",
+            ".codex/config.toml",
+            ".gemini/settings.json",
+            "opencode.json",
+            *[f".codex/agents/{p.stem}.toml" for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))],
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_repo = pathlib.Path(tmp) / "repo"
+            shutil.copytree(
+                ROOT,
+                tmp_repo,
+                ignore=shutil.ignore_patterns(".git", "__pycache__", ".ruff_cache", ".pytest_cache"),
+            )
+            before = {rel: (tmp_repo / rel).read_text(encoding="utf-8") for rel in checked_rels}
+            scaffold.sync_runtime_workers_and_mcp(tmp_repo, manifest)
+            for rel in checked_rels:
+                after = (tmp_repo / rel).read_text(encoding="utf-8")
+                self.assertEqual(
+                    after,
+                    before[rel],
+                    f"sync_runtime_workers_and_mcp drifted from committed {rel}",
+                )
 
 
 if __name__ == "__main__":

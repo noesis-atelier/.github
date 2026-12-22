@@ -97,7 +97,7 @@ _LIGHT_PRECOMMIT_TMPL = """repos:
       - id: check-merge-conflict
       - id: check-toml
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:
       - id: ruff-check
         files: ^(src|tests|scripts)/
@@ -115,7 +115,7 @@ _STANDARD_PRECOMMIT_TMPL = """repos:
       - id: check-toml
       - id: check-json
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:
       - id: ruff-check
         files: ^(src|tests|scripts)/
@@ -305,7 +305,7 @@ def sync_runtime_workers_and_mcp(target_dir: Path, manifest: dict[str, Any]) -> 
                 codex_hdr,
                 f'name = "{_codex_toml_escape(role)}"',
                 f'description = "{_codex_toml_escape(desc)}"',
-                'model = "gpt-6.2-astra"',
+                'model = "gpt-6.3-astra"',
                 f'model_reasoning_effort = "{effort}"',
                 'developer_instructions = """',
                 "Follow canonical AGENTS.md.",
@@ -363,10 +363,16 @@ def _write_mcp_configs(
     claude_dir = target_dir / ".claude"
     claude_dir.mkdir(parents=True, exist_ok=True)
     claude_settings = {
-        "teammateMode": "in-process",
+        "model": "claude-opus-5-6",
+        "fastMode": False,
+        "effortLevel": "high",
+        "fallbackModel": ["claude-sonnet-5-6"],
+        "availableModels": ["claude-opus-5-6", "claude-sonnet-5-6"],
         "enabledMcpjsonServers": list(canonical_servers.keys()),
         "env": {
-            "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+            "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-6",
+            "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-opus-5-6",
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-sonnet-5-6",
             "XERJ_URL": "http://127.0.0.1:9200",
             "XERJ_DISABLE_FEEDBACK": "true",
         },
@@ -376,11 +382,37 @@ def _write_mcp_configs(
                 "Edit(~/Documents/upstream/**)",
                 "Read(~/Documents/upstream/**)",
                 "Read(.env)",
+                "Read(.env.*)",
+                "Read(.env*)",
                 "Read(**/.env)",
                 "Read(**/.env.*)",
+                "Read(**/.env*)",
+                "Read(//**/.env)",
+                "Read(//**/.env.*)",
+                "Read(//**/.env*)",
+                "Read(**/age.txt)",
+                "Read(//**/age.txt)",
+                "Read(**/live-age.txt)",
+                "Read(//**/live-age.txt)",
+                "Read(~/.ssh/id_*)",
+                "Edit(.env)",
+                "Edit(.env.*)",
+                "Edit(.env*)",
+                "Edit(**/.env)",
+                "Edit(**/.env.*)",
+                "Edit(**/.env*)",
+                "Edit(//**/.env)",
+                "Edit(//**/.env.*)",
+                "Edit(//**/.env*)",
+                "Edit(**/age.txt)",
+                "Edit(//**/age.txt)",
+                "Edit(**/live-age.txt)",
+                "Edit(//**/live-age.txt)",
+                "Edit(~/.ssh/id_*)",
                 "Bash(*git*push*--force*)",
                 "Bash(*git*push* -f*)",
                 "Bash(*--no-verify*)",
+                "Bash(*:9223*)",
             ]
         },
     }
@@ -391,12 +423,13 @@ def _write_mcp_configs(
     codex_dir.mkdir(parents=True, exist_ok=True)
     codex_lines = [
         "# Project-level OpenAI Codex CLI configuration",
-        'model = "gpt-6.2-astra"',
-        'model_reasoning_effort = "xhigh"',
+        'model = "gpt-6.3-astra"',
+        'model_reasoning_effort = "high"',
+        'service_tier = "default"',
         'sandbox_mode = "workspace-write"',
         "",
         "[features]",
-        "fast_mode = true",
+        "fast_mode = false",
         "multi_agent_v2 = true",
         "memories = true",
         "",
@@ -580,7 +613,7 @@ def scaffold_project(
 
     # Copy profile-appropriate shared Tier-0 policy files & worker configs
     shared_files = [".gitleaks.toml"]
-    if profile == "advanced":
+    if profile in ("standard", "advanced"):
         shared_files = ["sgconfig.yml", "rules/zero_self_invention.yml", ".gitleaks.toml"]
     for shared_rel in shared_files:
         src = REPO_ROOT / shared_rel

@@ -4,7 +4,7 @@ Canonical AAIF agent SSOT for `noesis-atelier/.github` across 7 active runtimes 
 
 ## 1. Core Rules
 - **Two-Ecosystem Isolation (`ADR-0001`, `ADR-0002`):** Zero trading/broker bleed (`MAC_BROKER_PORTS=0`); Tier-1 public repos use 40-char SHA-pinned CI (`permissions: {}`, `harden-runner`); Tier-2 private & air-gapped repos gate locally (`0` private Actions burn).
-- **SPDX OSI Firewall:** Accept only OSI-approved upstreams (`STUDIO_ORG_MANIFEST.json`, `STARRED_DOMAIN_OVERLAYS.json`, `UPSTREAM.md`, `upstream-map.toml`); reject `BSL*`/`ELv2`/`NOASSERTION`/`CC0-1.0` (sole bounded exception: `just` `CC0-1.0`, matching `sota-harness` `ADR-0001`).
+- **SPDX OSI Firewall:** OSI-approved only (`STUDIO_ORG_MANIFEST.json`, `STARRED_DOMAIN_OVERLAYS.json`, `UPSTREAM.md`, `upstream-map.toml`); bounded exceptions (org scope pending owner confirm): `just` (`CC0-1.0`, ADR-0001) & `xerj` prebuilt binary (ADR-0006).
 - **Agent & MCP Hygiene:** `AGENTS.md` (`<= 45L / <= 1,600c / 0 HTML comments`) is sole instruction SSOT; `3/3` workers synced via `just sync-workers`; `6/6` stdio MCP parity (`codebase-memory`, `xerj`); zero banned `.omp`/`.omc`/`.codex/hooks.json`/`.claude/{CLAUDE.md,rules}` files.
 
 ## 2. Commands

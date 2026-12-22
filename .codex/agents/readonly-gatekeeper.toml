@@ -1,7 +1,7 @@
 # Generated from .claude/agents/readonly-gatekeeper.md by scaffold_tier0_repo.py --sync-workers.
 name = "readonly-gatekeeper"
 description = "Mechanically read-only reviewer for org manifests, SPDX overlays, and workflow supply-chain rules."
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 developer_instructions = """
 Follow canonical AGENTS.md.

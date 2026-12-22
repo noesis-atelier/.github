@@ -1,7 +1,7 @@
 # Generated from .claude/agents/code-intel-verifier.md by scaffold_tier0_repo.py --sync-workers.
 name = "code-intel-verifier"
 description = "Upstream gate verifier running ruff, ast-grep, zizmor, gitleaks, and unittest suites."
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 developer_instructions = """
 Follow canonical AGENTS.md.

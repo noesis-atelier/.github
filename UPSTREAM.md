@@ -16,4 +16,4 @@
 | `j178/prek` | `0.6.1` | MIT | https://github.com/j178/prek | 2026-12-22 | Rust pre-commit hook runner | upstream |
 | `stablyai/orca` | `1.4.315` | MIT | https://github.com/stablyai/orca | 2026-12-22 | Worktree & cross-runtime orchestration (aligned with `sota-harness`) | upstream |
 | `DeusData/codebase-memory-mcp` | `0.13.0` | MIT | https://github.com/DeusData/codebase-memory-mcp | 2026-12-22 | Stdio code-graph MCP | upstream |
-| `xerj-org/xerj` | `v1.0.0-rc.107` | Apache-2.0 | https://github.com/xerj-org/xerj | 2026-12-22 | Stdio RAG & durable memory MCP | upstream |
+| `xerj-org/xerj` | `v1.0.0-rc.107` | Apache-2.0 (source); prebuilt binary exception | https://github.com/xerj-org/xerj | 2026-12-22 | Stdio RAG & durable memory MCP (`xerj mcp --no-autostart --disable-feedback`; prebuilt binary bundles proprietary model crates since rc.101, `sota-harness` ADR-0006 exception) | upstream |
